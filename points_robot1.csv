@@ -1,0 +1,65 @@
+Key, Frame, Origin, Fixture              , X     , Y     , Z     , Location
+  1, world, yes   , cup_dispenser        , -590.8, -220.3, 214.3 , CD_Top_Cover fastener (2010 o'clock)
+  2, world, no    , cup_dispenser        , -680.7, -77.8 , 214.9 , CD_Top_Cover fastener (1345 o'clock)
+  3, world, yes   , mazzer               , 502   , -419.6, 318.6 , Mazzer dose hopper lid apex
+  4, world, no    , mazzer               , 556   , -389.7, 318.6 , Mazzer dose hopper lid edge (2100 o'clock)
+  5, world, no    , mazzer               , 559.3 , -523.3, 581.8 , Mazzer bean hopper lid apex
+  6, world, yes   , mazzer_scale         , 440.7 , -275.3, 42.4  , MS_Top_Cover fastener (left)
+  7, world, no    , mazzer_scale         , 407.6 , -294.4, 42.2  , MS_Top_Cover fastener (right)
+  8, world, yes   , puq                  , 387.4 , 85.3  , 271.2 , PUQ_Body lid apex
+  9, world, no    , puq                  , 347.5 , 125.2 , 271.2 , PUQ_Body lid edge (2100 o'clock)
+ 10, world, yes   , rancilio             , -413  , -479.4, 349.3 , TopPanel fastener (left front)
+ 11, world, no    , rancilio             , -601.7, -368.4, 349   , TopPanel fastener (right front)
+ 12, world, yes   , rancilio_scale       , -385.6, -330.5, 42.5  , MS_Top_Cover fastener (left)
+ 13, world, no    , rancilio_scale       , -418.5, -311.4, 42.6  , MS_Top_Cover fastener (right)
+ 14, world, yes   , wdt                  , 590.2 , -100.7, 86.5  , DT_Anvil face (centre)
+ 15, world, no    , wdt                  , 481.9 , -100.8, 37.3  , DT_Plate centre drill hole
+ 16, local, yes   , cup_dispenser        , 0     , 0     , 0     , CD_Top_Cover fastener (2010 o'clock)
+ 17, local, no    , cup_dispenser        , 0     , 142   , 90    , CD_Top_Cover fastener (1345 o'clock)
+ 18, local, no    , cup_dispenser        , -11.2 , 69.7  , -74.4 , CD_Front_Index_Pull (open)
+ 19, local, no    , cup_dispenser        , -10.8 , 70.9  , -39.3 , CD_Front_Index_Pull (shut)
+ 20, local, no    , cup_dispenser        , -153.4, 71    , 31.2  , Supreme_Cup rim (centre)
+ 21, local, yes   , mazzer               , 0     , 0     , 0     , Mazzer dose hopper lid apex
+ 22, local, no    , mazzer               , -61.73, 0     , 0     , Mazzer dose hopper lid edge (2100 o'clock)
+ 23, local, no    , mazzer               , 0     , 290.83, 0     , Mazzer bean hopper lid apex
+ 24, local, no    , mazzer               , 84.7  , -131.3, -85   , Mazzer dose lever face (centre)
+ 25, local, no    , mazzer               , 93.8  , -183.2, -159.6, Mazzer off button centre (raised)
+ 26, local, no    , mazzer               , 91.1  , -189.1, -144.2, Mazzer on button centre (raised)
+ 27, local, yes   , mazzer_scale         , 0     , 0     , 0     , MS_Top_Cover fastener (left)
+ 28, local, no    , mazzer_scale         , 0     , -38   , 0     , MS_Top_Cover fastener (right)
+ 29, local, no    , mazzer_scale         , -10.6 , -21.4 , 14.2  , MS_Ball_Bearing apex
+ 30, local, no    , mazzer_scale         , 31.5  , 21.53 , -15   , MS_Lock_Lever (left)
+ 31, local, no    , mazzer_scale         , 31.5  , -59.53, -15   , MS_Lock_Lever (right)
+ 32, local, yes   , puq                  , 0     , 0     , 0     , PUQ_Body lid apex
+ 33, local, no    , puq                  , 0     , -56.38, 0     , PUQ_Body lid edge (2100 o'clock)
+ 34, local, no    , puq                  , 11.6  , -0.7  , -134  , PUQ_Body upper clamp (centre)
+ 35, local, yes   , rancilio             , 0     , 0     , 0     , TopPanel fastener (left front)
+ 36, local, no    , rancilio             , 0     , 220.42, 0     , TopPanel fastener (right front)
+ 37, local, no    , rancilio             , 48.6  , 38.5  , -58.2 , SwitchRocker (lowered)
+ 38, local, no    , rancilio             , -14.5 , 69.6  , -143.8, GroupGasket (centre)
+ 39, local, yes   , rancilio_scale       , 0     , 0     , 0     , MS_Top_Cover fastener (left)
+ 40, local, no    , rancilio_scale       , 0     , -38   , 0     , MS_Top_Cover fastener (right)
+ 41, local, no    , rancilio_scale       , 157.52, -19   , 24.24 , RS_Pan (centre)
+ 42, local, no    , rancilio_scale       , 31.5  , 21.53 , -15   , MS_Lock_Lever (left)
+ 43, local, no    , rancilio_scale       , 31.5  , -59.53, -15   , MS_Lock_Lever (right)
+ 44, local, yes   , wdt                  , 0     , 0     , 0     , DT_Anvil face (centre)
+ 45, local, no    , wdt                  , 108   , 0     , -42.3 , DT_Plate centre drill hole
+ 46, local, no    , wdt                  , 28    , 1.4   , 84.2  , UK_Rotor fastener (1800 o'clock)
+ 47, local, yes   , cup_tool             , 0     , 0     , 0     , ATI-9120-011T (centre)
+ 48, local, no    , cup_tool             , -104.5, 0     , 186.62, Cup_Holder top face centre (open)
+ 49, local, no    , cup_tool             , -53.5 , 0     , 186.62, Cup_Holder top face centre (shut)
+ 50, local, yes   , mazzer_tool          , 0     , 0     , 0     , ATI-9120-011T (centre)
+ 51, local, no    , mazzer_tool          , 0     , 0     , 102.82, YSR-12 cushioning cylinder tip
+ 52, local, no    , mazzer_tool          , -50   , 0     , 67.06 , Mazzer_Dose_Bar edge
+ 53, local, yes   , rancilio_tool        , 0     , 0     , 0     , ATI-9120-011T (centre)
+ 54, local, no    , rancilio_tool        , -32   , 0     , 28.07 , Rancilio_Tool_Adapter ball bearing indent
+ 55, local, no    , rancilio_tool        , 30    , 0     , 147.8 , VST_Basket rim (centre)
+ 56, world, yes   , rancilio_tool_cleaner, -151.7, -543.9, 180   , PC_Base front lip (centre)
+ 57, world, no    , rancilio_tool_cleaner, -151.7, -652  , 199.9 , PC_Body on button centre (raised)
+ 58, local, yes   , rancilio_tool_cleaner, 0     , 0     , 0     , PC_Base front lip (centre)
+ 59, local, no    , rancilio_tool_cleaner, 0     , -101.7, 17.3  , PC_Body on button centre (raised)
+ 60, local, no    , rancilio_tool_cleaner, -45   , -51.2 , 8.2   , PC_Silicone_Brush (raised)
+ 61, local, no    , rancilio_tool_cleaner, 45    , -51.2 , 8.2   , PC_Bristle_Brush (raised)
+ 62, world, yes   , customer_zone        , -420  , 150   , 0     , Table_Cushion
+ 63, local, no    , rancilio_tool        , 2.4   , 0     , 0     , VST_Basket rim (centre) stem angle (degrees)
+ 64, local, no    , rancilio_tool        , 29.3  , 0     , 0     , VST_Basket depth
