@@ -1,6 +1,6 @@
 #*****************************************************************************
 #
-#   Module:         robodk_basics.py
+#   Module:         robot1Tas.py
 #   Project:        UC-02-2024 Coffee Cart Modifications
 #
 #   Repository:     robodk_stations 
@@ -66,6 +66,7 @@ from time import sleep
 #   the RoboDK station tree (robots, tools, frames, programs, ...) are able to
 #   be retrieved using various methods from the `Robolink()` object.
 from robodk.robolink import *
+from robodk.robomath import Mat
 
 ##
 #   @package tools
@@ -74,6 +75,8 @@ from robodk.robolink import *
 import tools
 
 import pandas as pd
+
+import numpy as np
 
 from dataclasses import dataclass
 
@@ -121,7 +124,7 @@ tls = tools.Tools(RDK)
 
 
 #import points
-points_list = pd.read_excel(r"./points.xlsx", sheet_name="robot_1")
+pointsList = pd.read_excel(r"./points.xlsx", sheet_name="robot_1")
 
 # Make 3d point class
 @dataclass
@@ -130,87 +133,146 @@ class point:
     y: float
     z: float
 
+    def __add__(self, other: "point") -> "point":
+        return point(self.x + other.x, self.y + other.y, self.z + other.z)
 
-# Frames dictionary
-frames_world = {}
+    def __sub__(self, other: "point") -> "point":
+        return point(self.x - other.x, self.y - other.y, self.z - other.z)
 
-for _, row in points_list.iterrows():
-    if row["Origin"] == "yes" and row["Frame"] != "local":
-        frames_world[row["Fixture"]] = robomath.transl(row["X"], row["Y"], row["Z"])
+    def __mul__(self, scalar: float) -> "point":
+        """Scale by a scalar."""
+        return point(self.x * scalar, self.y * scalar, self.z * scalar)
 
-def get_point_world(frame_name, point):
-    """Convert a local XYZ point to world pose"""
-    frame_pose = frames_world[frame_name]
-    local_pose = robomath.transl(point.x, point.y, point.z)
-    return frame_pose * local_pose
-
-# Get necessary points
-mazzerTip = point(*points_list.loc[50,['X', 'Y', 'Z']])
-print(mazzerTip)
-
-# Get the RoboDK item for the frame
-cup_dispense_frame = RDK.Item("Cup_Dispenser", ITEM_TYPE_FRAME)
-# Get its full pose (includes rotation!)
-frame_pose = cup_dispense_frame.Pose()  # 4x4 matrix
-print(frame_pose)
-
-cupDispenseShut = point(*points_list.loc[19,['X', 'Y', 'Z']])
-cupDispenseShutWorld = get_point_world("cup_dispenser", cupDispenseShut)
-print("shut local", cupDispenseShut)
-print("shut world", cupDispenseShutWorld)
+    def __truediv__(self, scalar: float) -> "point":
+        """Divide by a scalar."""
+        return point(self.x / scalar, self.y / scalar, self.z / scalar)
 
 
+##########################################################################
+## Find transformation matrices and target poses
+##########################################################################
 
-##
-#   @brief Robot program item.
-#
-#   The first such program item to be run resets the RoboDK simulation,
-#   including returning the robot to the _Home_L_ position, restoring correct
-#   tool and fixture positions, and so on.
-robot_program = RDK.Item("Reset_Simulation_L", ITEM_TYPE_PROGRAM)
-robot_program.RunCode()
+# points from excel sheet
+cupDispFrame_world = point(*pointsList.loc[1-1, ['X','Y','Z']])
+cupDispFastener_world = point(*pointsList.loc[2-1, ['X','Y','Z']])
+cupDispFastener_local = point(*pointsList.loc[17-1, ['X','Y','Z']])
+mazzerToolDistance = pointsList.loc[50, 'Z']
 
-# Attach the cup tool to the robot and remove from the tool stand.
-#
-# This is the first robot program of the example code that will result in
-# movement of the physical robot if called online - that is, when a socket
-# connection has been established between the lab computer running RoboDK, and
-# the physical robot.
-tls.mazzer_tool_attach_l_ati()
+cupDispShut_local = point(*pointsList.loc[19-1, ['X','Y','Z']])
+cupDispOpen_local = point(*pointsList.loc[18-1, ['X','Y','Z']])
 
-# Wait two seconds.
-#
-# Note that this, and all subsequent two second delays to program execution
-# have been added simply to ensure that each robot movement appears distinct
-# when viewed in RoboDK. Such delays should not appear in production code.
-time.sleep(2)
-
-# Again, it is important to note that all RoboDK move commands are, by default,
-# non-blocking. In order to pause code execution until robot movement is
-# complete, be sure to pass the second blocking argument.
-#UR5.MoveJ(RDK.Item("Home_R", ITEM_TYPE_TARGET), True)
-UR5.MoveJ(RDK.Item("Target 33", ITEM_TYPE_TARGET), True)
-
-# Wait two seconds.
-time.sleep(2)
+print("cupDispFrame_world.x:", cupDispFrame_world.x)
 
 
-UR5.MoveJ(RDK.Item("Target 34", ITEM_TYPE_TARGET), True)
+cupDispReferenceFrameToFastener = cupDispFastener_world - cupDispFrame_world
+theta_prime = np.arctan2(cupDispReferenceFrameToFastener.x, cupDispReferenceFrameToFastener.y)
+theta_prime_degrees = np.rad2deg(theta_prime)
+print("theta_prime", theta_prime)
+print("theta_prime_degrees", theta_prime_degrees)
+UR_T_CD = Mat([
+    [0, 0, -1, cupDispFrame_world.x],
+    [0,  1, 0, cupDispFrame_world.y],
+    [1, 0, 0, cupDispFrame_world.z],
+    [0, 0, 0, 1]
+])
 
-# Wait two seconds.
-time.sleep(2)
+# Cup Dispenser to Fastener
+CD_T_FS = Mat([
+    [1, 0, 0, cupDispFastener_local.x],
+    [0, 1, 0, cupDispFastener_local.y],
+    [0, 0, 1, cupDispFastener_local.z],
+    [0, 0, 0, 1]
+])
 
-UR5.MoveJ(RDK.Item("Target 35", ITEM_TYPE_TARGET), True)
+# Cup Dispenser to Shut postion and Open position
+CD_T_SHUT = Mat([
+    [1, 0, 0, cupDispShut_local.x],
+    [0, 1, 0, cupDispShut_local.y],
+    [0, 0, 1, cupDispShut_local.z - 2], # a little gap
+    [0, 0, 0, 1]
+])
+CD_T_OPEN = Mat([
+    [1, 0, 0, cupDispOpen_local.x],
+    [0, 1, 0, cupDispOpen_local.y],
+    [0, 0, 1, cupDispOpen_local.z - 3],
+    [0, 0,  0, 1]
+])
 
-# Wait two seconds.
-time.sleep(2)
+# Tool Centre Point to Mazzer Tool Tip (inculdes 50 degree offset)
+# The x-asix dones not align with the TCP x-axis
+theta = np.deg2rad(-50)
+TCP_T_MTT = Mat([
+    [np.cos(theta), -np.sin(theta), 0, 0],
+    [np.sin(theta),  np.cos(theta), 0, 0],
+    [0, 0, 1, mazzerToolDistance],
+    [0, 0, 0, 1]
+])
+
+
+# final transformation matrix + move call
+UR_T_SHUT = UR_T_CD * CD_T_SHUT * TCP_T_MTT.inv()
+
+# open cup
+UR_T_OPEN = UR_T_CD * CD_T_OPEN * TCP_T_MTT.inv()
 
 
 
 
+##########################################################################
+##########################################################################
 
-# Wait two seconds.
-time.sleep(2)
+# Initialize RoboDK and get the robot
+RDK = Robolink()
+RDK.setRunMode(RUNMODE_SIMULATE)
+UR5 = RDK.Item("UR5", ITEM_TYPE_ROBOT)
+tls = tools.Tools(RDK)
 
 
+##########################################################################
+## Tasks
+##########################################################################
 
+def taskM():
+    # Reset simulation
+    robot_program = RDK.Item("Reset_Simulation_L", ITEM_TYPE_PROGRAM)
+    robot_program.RunCode()
+
+    # attatch mazzer tool, and then go home
+    tls.mazzer_tool_attach_l_ati()
+    time.sleep(1)
+
+    # Move to intermidiate point on the way to the cup dispenser
+    UR5.MoveJ([18.21, -104.08, 61.66, -63.57, -90.0, -207.99], True)
+    time.sleep(1)
+    
+    UR5.MoveJ([-1.400000, -122.080000, 133.070000, -193.300000, -90.000000, -207.990000], True)
+    time.sleep(1)
+
+    UR5.MoveJ([7.226492, -67.173169, 131.934509, -247.104791, -97.617426, -40.2], True)
+    time.sleep(1)
+
+    UR5.MoveL(UR_T_SHUT, True)
+    time.sleep(1)
+
+    UR5.MoveL(UR_T_OPEN, True)
+    # Show_Cup_Dispenser_Open
+    robot_program = RDK.Item("Show_Cup_Dispenser_Open", ITEM_TYPE_PROGRAM)
+    robot_program.RunCode()
+    time.sleep(1)
+
+    # close cup
+    UR5.MoveL(UR_T_SHUT, True)
+    robot_program = RDK.Item("Show_Cup_Dispenser_Shut", ITEM_TYPE_PROGRAM)
+    robot_program.RunCode()
+    time.sleep(1)
+
+    # Move up at the end
+    UR_T_LIFT = UR_T_SHUT.copy()
+    # Add 50 mm to the global Z
+    UR_T_LIFT[2, 3] += 50  # row 2 (Z), column 3 (translation)
+    UR5.MoveL(UR_T_LIFT, True)
+    time.sleep(1)
+
+    
+
+taskM()
