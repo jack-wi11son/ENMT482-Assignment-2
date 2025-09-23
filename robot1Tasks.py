@@ -160,15 +160,15 @@ mazzerToolDistance = pointsList.loc[50, 'Z']
 
 cupDispShut_local = point(*pointsList.loc[19-1, ['X','Y','Z']])
 cupDispOpen_local = point(*pointsList.loc[18-1, ['X','Y','Z']])
-
 print("cupDispFrame_world.x:", cupDispFrame_world.x)
-
 
 cupDispReferenceFrameToFastener = cupDispFastener_world - cupDispFrame_world
 theta_prime = np.arctan2(cupDispReferenceFrameToFastener.x, cupDispReferenceFrameToFastener.y)
 theta_prime_degrees = np.rad2deg(theta_prime)
 print("theta_prime", theta_prime)
 print("theta_prime_degrees", theta_prime_degrees)
+
+# UR5 frame (world) to Cup Dispenser frame
 UR_T_CD = Mat([
     [0, 0, -1, cupDispFrame_world.x],
     [0,  1, 0, cupDispFrame_world.y],
@@ -176,7 +176,7 @@ UR_T_CD = Mat([
     [0, 0, 0, 1]
 ])
 
-# Cup Dispenser to Fastener
+# Cup Dispenser to Fastener (Not used)
 CD_T_FS = Mat([
     [1, 0, 0, cupDispFastener_local.x],
     [0, 1, 0, cupDispFastener_local.y],
