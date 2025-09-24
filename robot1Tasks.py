@@ -232,6 +232,15 @@ tls = tools.Tools(RDK)
 ## Tasks
 ##########################################################################
 
+def taskb():
+    # Reset simulation
+    robot_program = RDK.Item("Reset_Simulation_L", ITEM_TYPE_PROGRAM)
+    robot_program.RunCode()
+
+    # attatch mazzer tool
+    tls.mazzer_tool_attach_l_ati()
+    time.sleep(1)
+
 def taskM():
     # Reset simulation
     robot_program = RDK.Item("Reset_Simulation_L", ITEM_TYPE_PROGRAM)
@@ -276,3 +285,4 @@ def taskM():
     
 
 taskM()
+taskB()
