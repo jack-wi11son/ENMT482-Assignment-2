@@ -260,7 +260,7 @@ MS_T_LOCK = Mat([
     [0,0,0, 1]
 ])
 
-# Final target at the lock (tool tip aligned to press)
+
 UR_T_LOCK = UR_T_MS * MS_T_LOCK * TCP_T_MTT.inv()
 
 # --- NEW: Approach pose 150 mm above the lock in the MS +Z direction
@@ -287,17 +287,7 @@ tls = tools.Tools(RDK)
 ## Tasks
 ##########################################################################
 
-def taskB():
-    # Reset simulation
-    robot_program = RDK.Item("Reset_Simulation_L", ITEM_TYPE_PROGRAM)
-    robot_program.RunCode()
 
-    # attatch mazzer tool, and then go home
-    tls.mazzer_tool_attach_l_ati()
-    time.sleep(1)
-
-    UR5.MoveJ(UR_T_LOCK_APPROACH, True)
-    time.sleep(1)
 
 
 def taskM():
@@ -386,10 +376,9 @@ def taskC():
         [0, 0, 0, 1]
     ])
 
-    # Full Mazzer frame (your note said maybe inv; keep what worked for you)
+    # Full Mazzer frame 
     UR_T_MZ = UR_T_MZp * MZ_T_MZp
 
-    # --- Button targets in Mazzer frame, oriented to push in MZ +Z ---
     MZ_T_PB_ON = Mat([
         [0, 0, -1, mazzerOnButton_mazzer.x],
         [0, 1,  0, mazzerOnButton_mazzer.y],
@@ -403,7 +392,6 @@ def taskC():
         [0, 0,  0, 1]
     ])
 
-    # --- Tool stack: TCP->MT offset (along tool +Z) and 50° cant ---
     MT_T_PB = Mat([
         [1, 0, 0, 0],
         [0, 1, 0, 0],
@@ -422,7 +410,7 @@ def taskC():
     T_to_tip = Mat([[1,0,0, dx],[0,1,0, dy],[0,0,1, dz],[0,0,0,1]])
     T_from_tip = Mat([[1,0,0,-dx],[0,1,0,-dy],[0,0,1,-dz],[0,0,0,1]])
 
-    Fixed_Rotation_X = RotX(np.deg2rad(-30))
+    Fixed_Rotation_X = RotX(np.deg2rad(-20))
     Fixed_Rotation_Y = RotY(np.deg2rad(-30))
     Fixed_Rotation_Z = RotZ(np.deg2rad(-20))
     Offset           = Trans(2, 8, 0)
