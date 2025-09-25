@@ -80,6 +80,32 @@ import numpy as np
 
 from dataclasses import dataclass
 
+class point3D:
+    def __init__(self, x, y, z): self.x, self.y, self.z = float(x), float(y), float(z)
+    def __add__(self, o): return point3D(self.x+o.x, self.y+o.y, self.z+o.z)
+    def __sub__(self, o): return point3D(self.x-o.x, self.y-o.y, self.z-o.z)
+def RotX(a): 
+    c,s = np.cos(a), np.sin(a)
+    return Mat([[1,0,0,0],[0,c,-s,0],[0,s,c,0],[0,0,0,1]])
+def RotY(a):
+    c,s = np.cos(a), np.sin(a)
+    return Mat([[c,0,s,0],[0,1,0,0],[-s,0,c,0],[0,0,0,1]])
+def RotZ(a):
+    c,s = np.cos(a), np.sin(a)
+    return Mat([[c,-s,0,0],[s,c,0,0],[0,0,1,0],[0,0,0,1]])
+def Trans(x,y,z): 
+    return Mat([[1,0,0,x],[0,1,0,y],[0,0,1,z],[0,0,0,1]])
+def init_task(): 
+    # reuse already-created globals
+    return RDK, UR5, tls
+
+
+
+def get_data_points_from_file(_who="Oliver", _where="uni"):
+    # fallback: use the same file you already load elsewhere
+    return pd.read_excel(r"./points.xlsx", sheet_name="robot_1")
+
+
 #*****************************************************************************
 #   Code 
 #*****************************************************************************
@@ -208,14 +234,43 @@ TCP_T_MTT = Mat([
     [0, 0, 0, 1]
 ])
 
-
 # final transformation matrix + move call
 UR_T_SHUT = UR_T_CD * CD_T_SHUT * TCP_T_MTT.inv()
 
 # open cup
 UR_T_OPEN = UR_T_CD * CD_T_OPEN * TCP_T_MTT.inv()
 
+mazzerScaleFrame_world  = point(*pointsList.loc[5,  ['X','Y','Z']])
+mazzerScaleFastener_local = point(*pointsList.loc[26, ['X','Y','Z']])
+mazzerScaleLock_local   = point(*pointsList.loc[29, ['X','Y','Z']])
 
+# UR base -> Mazzer Scale frame
+UR_T_MS = Mat([
+    [0, 0, -1, mazzerScaleFrame_world.x],
+    [0, 1,  0, mazzerScaleFrame_world.y],
+    [1, 0,  0, mazzerScaleFrame_world.z],
+    [0, 0,  0, 1]
+])
+
+# MS -> Lock
+MS_T_LOCK = Mat([
+    [1,0,0, mazzerScaleLock_local.x],
+    [0,1,0, mazzerScaleLock_local.y],
+    [0,0,1, mazzerScaleLock_local.z],
+    [0,0,0, 1]
+])
+
+# Final target at the lock (tool tip aligned to press)
+UR_T_LOCK = UR_T_MS * MS_T_LOCK * TCP_T_MTT.inv()
+
+# --- NEW: Approach pose 150 mm above the lock in the MS +Z direction
+MS_T_LOCK_APPROACH = Mat([
+    [1,0,0, mazzerScaleLock_local.x],
+    [0,1,0, mazzerScaleLock_local.y],
+    [0,0,1, mazzerScaleLock_local.z + 150.0],
+    [0,0,0, 1]
+])
+UR_T_LOCK_APPROACH = UR_T_MS * MS_T_LOCK_APPROACH * TCP_T_MTT.inv()
 
 
 ##########################################################################
@@ -237,12 +292,11 @@ def taskB():
     robot_program = RDK.Item("Reset_Simulation_L", ITEM_TYPE_PROGRAM)
     robot_program.RunCode()
 
-    # attatch mazzer tool
+    # attatch mazzer tool, and then go home
     tls.mazzer_tool_attach_l_ati()
     time.sleep(1)
 
-    # move home 
-    UR5.MoveJ([18.21, -104.08, 61.66, -63.57, -90.0, -207.99], True)
+    UR5.MoveJ(UR_T_LOCK_APPROACH, True)
     time.sleep(1)
 
 
@@ -287,5 +341,122 @@ def taskM():
     UR5.MoveL(UR_T_LIFT, True)
     time.sleep(1)
 
+def taskC():
+    # === points from excel sheet ===
+    points = get_data_points_from_file("Oliver", "uni")
 
-taskB()
+    # initialise the robot
+    RDK, UR5, tls = init_task()
+
+    # attach mazzer tool, then small pause
+    tls.mazzer_tool_attach_l_ati()
+    sleep(1)
+
+    mazzerOnButton_mazzer   = point3D(*points.loc[25, ['X','Y','Z']])
+    mazzerOffButton_mazzer  = point3D(*points.loc[24, ['X','Y','Z']])
+    mazzerToolDistance      = points.loc[50, 'Z']
+    mazzerDoseHopperApex_w  = point3D(*points.loc[2,  ['X','Y','Z']])
+    mazzerDoseHopperEdge_w  = point3D(*points.loc[3,  ['X','Y','Z']])
+    mazzerBeanLidApex_w     = point3D(*points.loc[4,  ['X','Y','Z']])
+
+    # --- MZ_T_MZp: align Z from hopper apex->lid apex ---
+    mz_ref_to_lid = mazzerBeanLidApex_w - mazzerDoseHopperApex_w
+    bottom = np.sqrt(mz_ref_to_lid.x**2 + mz_ref_to_lid.y**2)
+    top    = mz_ref_to_lid.z
+    theta_prime = np.arctan2(top, bottom)
+
+    MZ_T_MZp = Mat([
+        [1, 0, 0,  0],
+        [0, np.cos(theta_prime), -np.sin(theta_prime), 0],
+        [0, np.sin(theta_prime),  np.cos(theta_prime), 0],
+        [0, 0, 0, 1]
+    ])
+
+    # --- UR_T_MZp: in-plane heading from apex->edge, then locate at apex ---
+    lid_vec = mazzerDoseHopperEdge_w - mazzerDoseHopperApex_w
+    lid_len = np.sqrt(lid_vec.x**2 + lid_vec.y**2)
+    cos_t   = lid_vec.y / lid_len
+    sin_t   = -lid_vec.x / lid_len
+    theta   = np.arctan2(sin_t, cos_t) - np.pi/2
+
+    UR_T_MZp = Mat([
+        [np.cos(theta), -np.sin(theta), 0, mazzerDoseHopperApex_w.x],
+        [np.sin(theta),  np.cos(theta), 0, mazzerDoseHopperApex_w.y],
+        [0, 0, 1, mazzerDoseHopperApex_w.z],
+        [0, 0, 0, 1]
+    ])
+
+    # Full Mazzer frame (your note said maybe inv; keep what worked for you)
+    UR_T_MZ = UR_T_MZp * MZ_T_MZp
+
+    # --- Button targets in Mazzer frame, oriented to push in MZ +Z ---
+    MZ_T_PB_ON = Mat([
+        [0, 0, -1, mazzerOnButton_mazzer.x],
+        [0, 1,  0, mazzerOnButton_mazzer.y],
+        [1, 0,  0, mazzerOnButton_mazzer.z],
+        [0, 0,  0, 1]
+    ])
+    MZ_T_PB_OFF = Mat([
+        [0, 0, -1, mazzerOffButton_mazzer.x],
+        [0, 1,  0, mazzerOffButton_mazzer.y],
+        [1, 0,  0, mazzerOffButton_mazzer.z],
+        [0, 0,  0, 1]
+    ])
+
+    # --- Tool stack: TCP->MT offset (along tool +Z) and 50° cant ---
+    MT_T_PB = Mat([
+        [1, 0, 0, 0],
+        [0, 1, 0, 0],
+        [0, 0, 1, float(mazzerToolDistance)],
+        [0, 0, 0, 1]
+    ])
+    theta_cant = np.deg2rad(-50)
+    TCP_T_MT = Mat([
+        [np.cos(theta_cant), -np.sin(theta_cant), 0, 0],
+        [np.sin(theta_cant),  np.cos(theta_cant), 0, 0],
+        [0, 0, 1, 0],
+        [0, 0, 0, 1]
+    ])
+
+    dx, dy, dz = 0, 0, float(mazzerToolDistance)
+    T_to_tip = Mat([[1,0,0, dx],[0,1,0, dy],[0,0,1, dz],[0,0,0,1]])
+    T_from_tip = Mat([[1,0,0,-dx],[0,1,0,-dy],[0,0,1,-dz],[0,0,0,1]])
+
+    Fixed_Rotation_X = RotX(np.deg2rad(-30))
+    Fixed_Rotation_Y = RotY(np.deg2rad(-30))
+    Fixed_Rotation_Z = RotZ(np.deg2rad(-20))
+    Offset           = Trans(2, 8, 0)
+    AvoidLeverOffset = Trans(0, 0, -20)
+    TouchOnButton    = Trans(0, 0, 11)
+    TouchOffButton   = Trans(-2, 0, 13)
+
+    UR_T_TCP_ON = UR_T_MZ * MZ_T_PB_ON * MT_T_PB.inv() * TCP_T_MT.inv() * (T_to_tip * Fixed_Rotation_X * Fixed_Rotation_Y * Fixed_Rotation_Z * T_from_tip) * AvoidLeverOffset
+    UR5.MoveL(UR_T_TCP_ON, True)
+
+    # move to on button
+    UR_T_TCP_ON = UR_T_MZ * MZ_T_PB_ON * MT_T_PB.inv() * TCP_T_MT.inv() * (T_to_tip * Fixed_Rotation_X * Fixed_Rotation_Y * Fixed_Rotation_Z * T_from_tip) * Offset
+    UR5.MoveL(UR_T_TCP_ON, True)
+
+    # press ON
+    UR_T_TCP_ON = UR_T_MZ * MZ_T_PB_ON * MT_T_PB.inv() * TCP_T_MT.inv() * (T_to_tip * Fixed_Rotation_X * Fixed_Rotation_Y * Fixed_Rotation_Z * T_from_tip) * Offset * TouchOnButton
+    UR5.MoveL(UR_T_TCP_ON, True)
+    sleep(1)
+
+    # back to ON hover
+    UR_T_TCP_ON = UR_T_MZ * MZ_T_PB_ON * MT_T_PB.inv() * TCP_T_MT.inv() * (T_to_tip * Fixed_Rotation_X * Fixed_Rotation_Y * Fixed_Rotation_Z * T_from_tip) * Offset
+    UR5.MoveL(UR_T_TCP_ON, True)
+
+    # move to OFF
+    UR_T_TCP_OFF = UR_T_MZ * MZ_T_PB_OFF * MT_T_PB.inv() * TCP_T_MT.inv() * (T_to_tip * Fixed_Rotation_X * Fixed_Rotation_Y * Fixed_Rotation_Z * T_from_tip) * Offset
+    UR5.MoveL(UR_T_TCP_OFF, True)
+
+    # press OFF
+    UR_T_TCP_OFF = UR_T_MZ * MZ_T_PB_OFF * MT_T_PB.inv() * TCP_T_MT.inv() * (T_to_tip * Fixed_Rotation_X * Fixed_Rotation_Y * Fixed_Rotation_Z * T_from_tip) * Offset * TouchOffButton
+    UR5.MoveL(UR_T_TCP_OFF, True)
+    sleep(1)
+
+    # back to OFF hover
+    UR_T_TCP_OFF = UR_T_MZ * MZ_T_PB_OFF * MT_T_PB.inv() * TCP_T_MT.inv() * (T_to_tip * Fixed_Rotation_X * Fixed_Rotation_Y * Fixed_Rotation_Z * T_from_tip) * Offset
+    UR5.MoveL(UR_T_TCP_OFF, True)
+
+taskC()
