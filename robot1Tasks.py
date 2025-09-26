@@ -81,8 +81,6 @@ import numpy as np
 
 from dataclasses import dataclass
 
-_who = "Sam"
-_where = "laptop"
 
 class point3D:
     def __init__(self, x, y, z): self.x, self.y, self.z = float(x), float(y), float(z)
@@ -105,12 +103,12 @@ def init_task():
 
 
 
-def get_data_points_from_file(_who="Oliver", _where="uni"):
-    # fallback: use the same file you already load elsewhere
-    if _who=="Oliver" and _where=="uni":
-        return pd.read_excel(r"\points.xlsx", sheet_name="robot_1")
-    elif _who=="Sam" and _where=="laptop":
-        return pd.read_excel(r"C:\Code\ENMT482\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
+# def get_data_points_from_file(_who="Oliver", _where="uni"):
+#     # fallback: use the same file you already load elsewhere
+#     if _who=="Oliver" and _where=="uni":
+#         return pd.read_excel(r"\points.xlsx", sheet_name="robot_1")
+#     elif _who=="Sam" and _where=="laptop":
+#         return pd.read_excel(r"C:\Code\ENMT482\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
 
 
 #*****************************************************************************
@@ -155,9 +153,9 @@ UR5 = RDK.Item("UR5", ITEM_TYPE_ROBOT)
 ##  Tools class instance.
 tls = tools.Tools(RDK)
 
-
+filename = r"C:\Code\ENMT482"
 #import points
-pointsList = pd.read_excel(r"C:\Code\ENMT482\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
+pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
 
 # Make 3d point class
 @dataclass
@@ -309,7 +307,7 @@ def taskM():
 
 def taskC():
     # === points from excel sheet ===
-    points = get_data_points_from_file(_who, _where)
+
 
     # initialise the robot
     RDK, UR5, tls = init_task()
@@ -318,12 +316,12 @@ def taskC():
     tls.mazzer_tool_attach_l_ati()
     sleep(1)
 
-    mazzerOnButton_mazzer   = point3D(*points.loc[25, ['X','Y','Z']])
-    mazzerOffButton_mazzer  = point3D(*points.loc[24, ['X','Y','Z']])
-    mazzerToolDistance      = points.loc[50, 'Z']
-    mazzerDoseHopperApex_w  = point3D(*points.loc[2,  ['X','Y','Z']])
-    mazzerDoseHopperEdge_w  = point3D(*points.loc[3,  ['X','Y','Z']])
-    mazzerBeanLidApex_w     = point3D(*points.loc[4,  ['X','Y','Z']])
+    mazzerOnButton_mazzer   = point3D(*pointsList.loc[25, ['X','Y','Z']])
+    mazzerOffButton_mazzer  = point3D(*pointsList.loc[24, ['X','Y','Z']])
+    mazzerToolDistance      = pointsList.loc[50, 'Z']
+    mazzerDoseHopperApex_w  = point3D(*pointsList.loc[2,  ['X','Y','Z']])
+    mazzerDoseHopperEdge_w  = point3D(*pointsList.loc[3,  ['X','Y','Z']])
+    mazzerBeanLidApex_w     = point3D(*pointsList.loc[4,  ['X','Y','Z']])
 
     # --- MZ_T_MZp: align Z from hopper apex->lid apex ---
     mz_ref_to_lid = mazzerBeanLidApex_w - mazzerDoseHopperApex_w
@@ -423,90 +421,163 @@ def taskC():
     UR_T_TCP_OFF = UR_T_MZ * MZ_T_PB_OFF * MT_T_PB.inv() * TCP_T_MT.inv() * (T_to_tip * Fixed_Rotation_X * Fixed_Rotation_Y * Fixed_Rotation_Z * T_from_tip) * Offset
     UR5.MoveL(UR_T_TCP_OFF, True)
 
+def translate_in_target_frame(base_pose_robot, target_frame, dx=0, dy=0, dz=0):
+    """
+    Translate a robot pose by specified distances in a target coordinate frame.
+    
+    This function takes a pose in robot coordinates and applies a translation
+    specified in another coordinate frame (e.g., Mazzer Scale, Cup Dispenser, etc.).
+    The translation is properly transformed to account for the target frame's
+    orientation relative to the robot frame.
+    
+    Args:
+        base_pose_robot: Starting pose in robot world coordinates (Mat object)
+        target_frame: Transformation matrix from target frame to robot frame (Mat object)
+                     e.g., UR_T_MS for Mazzer Scale frame
+        dx: Translation in target frame X direction (mm)
+        dy: Translation in target frame Y direction (mm) 
+        dz: Translation in target frame Z direction (mm)
+    
+    Returns:
+        Mat: New pose in robot world coordinates after applying the translation
+        
+    Example:
+        # Move 20mm up in Mazzer Scale Z direction
+        new_pose = translate_in_target_frame(current_pose, UR_T_MS, dx=0, dy=0, dz=20)
+        
+        # Move 10mm right in Cup Dispenser X direction
+        new_pose = translate_in_target_frame(current_pose, UR_T_CD, dx=10, dy=0, dz=0)
+    """
+    try:
+        # Create pure translation matrix in target frame coordinates
+        target_frame_translation = Trans(dx, dy, dz)
+        
+        # Transform the translation from target frame to robot world coordinates
+        # Mathematical explanation:
+        # 1. target_frame * target_frame_translation: Apply translation in target frame
+        # 2. * target_frame.inv(): Transform back to get the equivalent robot movement
+        # 3. Result: Pure translation matrix that moves in robot coordinates
+        #    equivalent to moving dx,dy,dz in the target frame
+        robot_frame_translation = target_frame * target_frame_translation * target_frame.inv()
+        
+        # Apply the transformed translation to the base pose
+        return robot_frame_translation * base_pose_robot
+        
+    except Exception as e:
+        print(f"Error in translate_in_target_frame: {e}")
+        print(f"Inputs - dx:{dx}, dy:{dy}, dz:{dz}")
+        raise
+
+
 def taskB():
-     # initialise the robot
-    RDK, UR5, tls = init_task()
-    
-    # === points from excel sheet ===
-    mazzerScaleFastenerLeft_world  = point(*pointsList.loc[5,  ['X','Y','Z']])
-    mazzerScaleFastenerRight_world = point(*pointsList.loc[6, ['X','Y','Z']])
-    mazzerScaleLockRight_local   = point(*pointsList.loc[30, ['X','Y','Z']])
-    
-    mazzerToolDistance = pointsList.loc[50, 'Z']
-    
-    vector = mazzerScaleFastenerLeft_world - mazzerScaleFastenerRight_world
-    length = np.sqrt(vector.x**2 + vector.y**2)
-    cos_theta = vector.y / length
-    sin_theta = -vector.x / length
-    theta_prime = np.arctan2(sin_theta, cos_theta)
+    """
+    Executes Task B: Unlock the Mazzer Scale using the UR5 robot and Mazzer tool.
+    This function computes the necessary transformations and moves the robot
+    through a sequence to unlock the scale safely.
+    """
 
-    # UR base -> Mazzer Scale frame
-    UR_T_MS = Mat([
-        [np.cos(theta_prime), -np.sin(theta_prime)  ,  0, mazzerScaleFastenerLeft_world.x  ], #x
-        [np.sin(theta_prime),  np.cos(theta_prime)  ,  0, mazzerScaleFastenerLeft_world.y  ], #y
-        [0                  , 0                     ,  1, mazzerScaleFastenerLeft_world.z  ], #z
-        [0                  , 0                     ,  0, 1                         ]
-    #           x                       y                           z
-    ])
+    # Attach Mazzer tool to robot
+    tls.mazzer_tool_attach_l_ati()
+    time.sleep(1)
 
+    # World-frame Mazzer Scale fasteners (define scale frame orientation)
+    mazzerScaleFastenerLeft_world   = point(*pointsList.loc[6-1, ['X','Y','Z']])   # Fastener left (world) index 6
+    mazzerScaleFastenerRight_world  = point(*pointsList.loc[7-1, ['X','Y','Z']])   # Fastener right (world) index 7
+
+    # Local-frame Mazzer Scale unlock lever position (right = unlocked)
+    mazzerScaleLockLeverRight_local = point(*pointsList.loc[31-1, ['X','Y','Z']])   # Unlock lever right (local) index 31
+
+    # Tool geometry: tip distance along tool Z axis
+    mazzerToolDistance = pointsList.loc[50, 'Z']  # tool tip distance (index 50)
+
+    # === Compute orientation of Mazzer Scale frame ===
+    # Calculate yaw angle from fastener positions
+    vec = mazzerScaleFastenerRight_world - mazzerScaleFastenerLeft_world
+    length = np.sqrt(vec.x**2 + vec.y**2)
+    cos_theta = vec.y / length
+    sin_theta = -vec.x / length
+    theta = np.arctan2(sin_theta, cos_theta)
+
+    # Combine rotations for lever orientation (adjust as needed for tool geometry)
     R = rotz(np.deg2rad(45)) * roty(np.deg2rad(45)) * rotx(np.deg2rad(180))
-    
-    # MS -> Lock
-    MS_T_UNLOCK = Mat([
-        [R[0,0] , R[0,1] , R[0,2] , mazzerScaleFastenerRight_world.x   ],
-        [R[1,0] , R[1,1] , R[1,2] , mazzerScaleLockRight_local.y   ],
-        [R[2,0] , R[2,1] , R[2,2] , mazzerScaleLockRight_local.z   ],
-        [0      , 0      , 0      , 1                         ]
+
+    # Transformation: World to Mazzer Scale frame (origin at left fastener)
+    UR_T_MS = Mat([
+        [np.cos(theta), -np.sin(theta), 0, mazzerScaleFastenerLeft_world.x],
+        [np.sin(theta),  np.cos(theta), 0, mazzerScaleFastenerLeft_world.y],
+        [0,              0,             1, mazzerScaleFastenerLeft_world.z],
+        [0,              0,             0, 1]
     ])
-    
-     # Transformation: Tool tip offset along Z
+
+    # Transformation: Mazzer Scale frame to unlock lever (local)
+    MS_T_UNLOCK = Mat([
+        [R[0,0], R[0,1], R[0,2], mazzerScaleLockLeverRight_local.x],
+        [R[1,0], R[1,1], R[1,2], mazzerScaleLockLeverRight_local.y],
+        [R[2,0], R[2,1], R[2,2], mazzerScaleLockLeverRight_local.z],
+        [0,      0,      0,      1                       ]
+    ])
+
+    # Transformation: Tool tip offset along Z
     MT_T_PB = Mat([
-        [1, 0, 0, 0],
-        [0, 1, 0, 0],
+        [1, 0, 0, 0                 ],
+        [0, 1, 0, 0                 ],
         [0, 0, 1, mazzerToolDistance],
-        [0, 0, 0, 1]
+        [0, 0, 0, 1                 ]
     ])
 
     # Transformation: Tool mounting offset (rotation about Z)
-    theta_tool = np.deg2rad(-50)
+    thetaTool = np.deg2rad(-50)
     TCP_T_MT = Mat([
-        [np.cos(theta_tool), -np.sin(theta_tool), 0, 0],
-        [np.sin(theta_tool),  np.cos(theta_tool), 0, 0],
+        [np.cos(thetaTool), -np.sin(thetaTool), 0, 0],
+        [np.sin(thetaTool),  np.cos(thetaTool), 0, 0],
         [0,                   0,                  1, 0],
         [0,                   0,                  0, 1]
     ])
-    
+
     # Additional movement in scale frame coordinates (fine adjustment)
-    dx = -80.0   # Move in scale X direction
-    dy = 117.5   # Move in scale Y direction  
-    dz = 0.0     # Move in scale Z direction
+    dx = -80.0  
+    dy = 117.5  
+    dz = 0.0    
     MS_T_OFFSET = Trans(dx, dy, dz)
 
     # === Compute final unlock pose in world coordinates ===
     # Chain all transformations to get unlock target pose
     UR_T_UNLOCK = UR_T_MS * MS_T_OFFSET * MS_T_UNLOCK * MT_T_PB.inv() * TCP_T_MT.inv()
-    
+
     # Approach pose: move above target in world Z for safety
     UR_T_APPROACH = UR_T_UNLOCK.copy()
-    UR_T_APPROACH[2, 3] += 20  # Raise 20 mm in world Z
+    UR_T_APPROACH[2, 3] += 50  # Raise 20 mm in world Z
 
-    # attach mazzer tool, then small pause
-    tls.mazzer_tool_attach_l_ati()
-    sleep(1)
-    
-     # === Robot motion sequence ===
+    # === Robot motion sequence ===
     # Move to approach position above unlock lever
-    # UR5.MoveL(UR_T_APPROACH, True)
-    # time.sleep(0.5)
-    
-    # Mazzer lock lever points
-    UR5.MoveJ([136.540000, -75.640000, 105.020000, -118.380000, -90.000000, -206.430000], True)  # move to above the lock lever
+    UR5.MoveL(UR_T_APPROACH, True)
     time.sleep(0.5)
-    
-    UR5.MoveL(UR_T_UNLOCK, True)          # move to lever
-    time.sleep(0.5)
- 
 
-# taskM()
-# taskC()
+    # Move down to unlock lever
+    UR5.MoveL(UR_T_UNLOCK, True)
+    time.sleep(0.5)
+
+    # Slide lever to unlock position (in scale frame X direction)
+    UR_T_SLIDE = translate_in_target_frame(UR_T_UNLOCK, UR_T_MS, dx=45, dy=0, dz=0)
+    UR5.MoveL(UR_T_SLIDE, True)
+    time.sleep(0.5)
+
+    # Press down to ensure lever is fully unlocked
+    UR_T_PRESS = translate_in_target_frame(UR_T_SLIDE, UR_T_MS, dx=0, dy=0, dz=-16)
+    UR5.MoveL(UR_T_PRESS, True)
+    time.sleep(0.5)
+
+    # Retract tool up 
+    UR_T_RETRACT = UR_T_PRESS.copy()
+    UR_T_RETRACT[2, 3] += 50
+    UR5.MoveL(UR_T_RETRACT, True)
+    time.sleep(0.5)
+
 taskB()
+# taskC()
+# taskM()
+
+# if __name__ == "__main__":
+    # Load calibration points from file and execute Task B
+    # RDK, UR5, tls = init_task()
+    # 
