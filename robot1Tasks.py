@@ -74,11 +74,8 @@ from robodk.robomath import rotz, roty, rotx
 #
 #   The _tools_ module contains methods to interact with tools and fixtures.
 import tools
-
 import pandas as pd
-
 import numpy as np
-
 from dataclasses import dataclass
 
 
@@ -100,15 +97,6 @@ def Trans(x,y,z):
 def init_task(): 
     # reuse already-created globals
     return RDK, UR5, tls
-
-
-
-# def get_data_points_from_file(_who="Oliver", _where="uni"):
-#     # fallback: use the same file you already load elsewhere
-#     if _who=="Oliver" and _where=="uni":
-#         return pd.read_excel(r"\points.xlsx", sheet_name="robot_1")
-#     elif _who=="Sam" and _where=="laptop":
-#         return pd.read_excel(r"C:\Code\ENMT482\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
 
 
 #*****************************************************************************
@@ -528,10 +516,10 @@ def taskB():
     # Transformation: Tool mounting offset (rotation about Z)
     thetaTool = np.deg2rad(-50)
     TCP_T_MT = Mat([
-        [np.cos(thetaTool), -np.sin(thetaTool), 0, 0],
-        [np.sin(thetaTool),  np.cos(thetaTool), 0, 0],
-        [0,                   0,                  1, 0],
-        [0,                   0,                  0, 1]
+        [np.cos(thetaTool)  , -np.sin(thetaTool)    , 0, 0],
+        [np.sin(thetaTool)  ,  np.cos(thetaTool)    , 0, 0],
+        [0                  , 0                     , 1, 0],
+        [0                  , 0                     , 0, 1]
     ])
 
     # Additional movement in scale frame coordinates (fine adjustment)
@@ -576,8 +564,3 @@ def taskB():
 taskB()
 # taskC()
 # taskM()
-
-# if __name__ == "__main__":
-    # Load calibration points from file and execute Task B
-    # RDK, UR5, tls = init_task()
-    # 
