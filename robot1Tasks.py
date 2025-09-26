@@ -67,6 +67,7 @@ from time import sleep
 #   be retrieved using various methods from the `Robolink()` object.
 from robodk.robolink import *
 from robodk.robomath import Mat
+from robodk.robomath import rotz, roty, rotx
 
 ##
 #   @package tools
@@ -79,6 +80,9 @@ import pandas as pd
 import numpy as np
 
 from dataclasses import dataclass
+
+_who = "Sam"
+_where = "laptop"
 
 class point3D:
     def __init__(self, x, y, z): self.x, self.y, self.z = float(x), float(y), float(z)
@@ -103,7 +107,10 @@ def init_task():
 
 def get_data_points_from_file(_who="Oliver", _where="uni"):
     # fallback: use the same file you already load elsewhere
-    return pd.read_excel(r"./points.xlsx", sheet_name="robot_1")
+    if _who=="Oliver" and _where=="uni":
+        return pd.read_excel(r"\points.xlsx", sheet_name="robot_1")
+    elif _who=="Sam" and _where=="laptop":
+        return pd.read_excel(r"C:\Code\ENMT482\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
 
 
 #*****************************************************************************
@@ -150,7 +157,7 @@ tls = tools.Tools(RDK)
 
 
 #import points
-pointsList = pd.read_excel(r"./points.xlsx", sheet_name="robot_1")
+pointsList = pd.read_excel(r"C:\Code\ENMT482\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
 
 # Make 3d point class
 @dataclass
@@ -240,37 +247,6 @@ UR_T_SHUT = UR_T_CD * CD_T_SHUT * TCP_T_MTT.inv()
 # open cup
 UR_T_OPEN = UR_T_CD * CD_T_OPEN * TCP_T_MTT.inv()
 
-mazzerScaleFrame_world  = point(*pointsList.loc[5,  ['X','Y','Z']])
-mazzerScaleFastener_local = point(*pointsList.loc[26, ['X','Y','Z']])
-mazzerScaleLock_local   = point(*pointsList.loc[29, ['X','Y','Z']])
-
-# UR base -> Mazzer Scale frame
-UR_T_MS = Mat([
-    [0, 0, -1, mazzerScaleFrame_world.x],
-    [0, 1,  0, mazzerScaleFrame_world.y],
-    [1, 0,  0, mazzerScaleFrame_world.z],
-    [0, 0,  0, 1]
-])
-
-# MS -> Lock
-MS_T_LOCK = Mat([
-    [1,0,0, mazzerScaleLock_local.x],
-    [0,1,0, mazzerScaleLock_local.y],
-    [0,0,1, mazzerScaleLock_local.z],
-    [0,0,0, 1]
-])
-
-
-UR_T_LOCK = UR_T_MS * MS_T_LOCK * TCP_T_MTT.inv()
-
-# --- NEW: Approach pose 150 mm above the lock in the MS +Z direction
-MS_T_LOCK_APPROACH = Mat([
-    [1,0,0, mazzerScaleLock_local.x],
-    [0,1,0, mazzerScaleLock_local.y],
-    [0,0,1, mazzerScaleLock_local.z + 150.0],
-    [0,0,0, 1]
-])
-UR_T_LOCK_APPROACH = UR_T_MS * MS_T_LOCK_APPROACH * TCP_T_MTT.inv()
 
 
 ##########################################################################
@@ -333,7 +309,7 @@ def taskM():
 
 def taskC():
     # === points from excel sheet ===
-    points = get_data_points_from_file("Oliver", "uni")
+    points = get_data_points_from_file(_who, _where)
 
     # initialise the robot
     RDK, UR5, tls = init_task()
@@ -447,4 +423,90 @@ def taskC():
     UR_T_TCP_OFF = UR_T_MZ * MZ_T_PB_OFF * MT_T_PB.inv() * TCP_T_MT.inv() * (T_to_tip * Fixed_Rotation_X * Fixed_Rotation_Y * Fixed_Rotation_Z * T_from_tip) * Offset
     UR5.MoveL(UR_T_TCP_OFF, True)
 
-taskC()
+def taskB():
+     # initialise the robot
+    RDK, UR5, tls = init_task()
+    
+    # === points from excel sheet ===
+    mazzerScaleFastenerLeft_world  = point(*pointsList.loc[5,  ['X','Y','Z']])
+    mazzerScaleFastenerRight_world = point(*pointsList.loc[6, ['X','Y','Z']])
+    mazzerScaleLockRight_local   = point(*pointsList.loc[30, ['X','Y','Z']])
+    
+    mazzerToolDistance = pointsList.loc[50, 'Z']
+    
+    vector = mazzerScaleFastenerLeft_world - mazzerScaleFastenerRight_world
+    length = np.sqrt(vector.x**2 + vector.y**2)
+    cos_theta = vector.y / length
+    sin_theta = -vector.x / length
+    theta_prime = np.arctan2(sin_theta, cos_theta)
+
+    # UR base -> Mazzer Scale frame
+    UR_T_MS = Mat([
+        [np.cos(theta_prime), -np.sin(theta_prime)  ,  0, mazzerScaleFastenerLeft_world.x  ], #x
+        [np.sin(theta_prime),  np.cos(theta_prime)  ,  0, mazzerScaleFastenerLeft_world.y  ], #y
+        [0                  , 0                     ,  1, mazzerScaleFastenerLeft_world.z  ], #z
+        [0                  , 0                     ,  0, 1                         ]
+    #           x                       y                           z
+    ])
+
+    R = rotz(np.deg2rad(45)) * roty(np.deg2rad(45)) * rotx(np.deg2rad(180))
+    
+    # MS -> Lock
+    MS_T_UNLOCK = Mat([
+        [R[0,0] , R[0,1] , R[0,2] , mazzerScaleFastenerRight_world.x   ],
+        [R[1,0] , R[1,1] , R[1,2] , mazzerScaleLockRight_local.y   ],
+        [R[2,0] , R[2,1] , R[2,2] , mazzerScaleLockRight_local.z   ],
+        [0      , 0      , 0      , 1                         ]
+    ])
+    
+     # Transformation: Tool tip offset along Z
+    MT_T_PB = Mat([
+        [1, 0, 0, 0],
+        [0, 1, 0, 0],
+        [0, 0, 1, mazzerToolDistance],
+        [0, 0, 0, 1]
+    ])
+
+    # Transformation: Tool mounting offset (rotation about Z)
+    theta_tool = np.deg2rad(-50)
+    TCP_T_MT = Mat([
+        [np.cos(theta_tool), -np.sin(theta_tool), 0, 0],
+        [np.sin(theta_tool),  np.cos(theta_tool), 0, 0],
+        [0,                   0,                  1, 0],
+        [0,                   0,                  0, 1]
+    ])
+    
+    # Additional movement in scale frame coordinates (fine adjustment)
+    dx = -80.0   # Move in scale X direction
+    dy = 117.5   # Move in scale Y direction  
+    dz = 0.0     # Move in scale Z direction
+    MS_T_OFFSET = Trans(dx, dy, dz)
+
+    # === Compute final unlock pose in world coordinates ===
+    # Chain all transformations to get unlock target pose
+    UR_T_UNLOCK = UR_T_MS * MS_T_OFFSET * MS_T_UNLOCK * MT_T_PB.inv() * TCP_T_MT.inv()
+    
+    # Approach pose: move above target in world Z for safety
+    UR_T_APPROACH = UR_T_UNLOCK.copy()
+    UR_T_APPROACH[2, 3] += 20  # Raise 20 mm in world Z
+
+    # attach mazzer tool, then small pause
+    tls.mazzer_tool_attach_l_ati()
+    sleep(1)
+    
+     # === Robot motion sequence ===
+    # Move to approach position above unlock lever
+    # UR5.MoveL(UR_T_APPROACH, True)
+    # time.sleep(0.5)
+    
+    # Mazzer lock lever points
+    UR5.MoveJ([136.540000, -75.640000, 105.020000, -118.380000, -90.000000, -206.430000], True)  # move to above the lock lever
+    time.sleep(0.5)
+    
+    UR5.MoveL(UR_T_UNLOCK, True)          # move to lever
+    time.sleep(0.5)
+ 
+
+# taskM()
+# taskC()
+taskB()
