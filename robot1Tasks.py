@@ -195,29 +195,44 @@ UR_T_MS = Mat([
 
 #=============================== Tasks =======================================
 
-def taskM():
-    # Reset & attach tool
-    RDK.Item("Reset_Simulation_L", ITEM_TYPE_PROGRAM).RunCode()
+#---------------- Task B -----------------
+
+def translate_in_target_frame(base_pose_robot, target_frame, dx=0, dy=0, dz=0):
+    target_frame_translation = Trans(dx, dy, dz)
+    robot_frame_translation = target_frame * target_frame_translation * target_frame.inv()
+    return robot_frame_translation * base_pose_robot
+
+def taskB():
+    """
+    Executes Task B: Unlock the Mazzer Scale using the UR5 robot and Mazzer tool.
+    Computes transforms from the spreadsheet and runs the unlock sequence.
+    """
     tls.mazzer_tool_attach_l_ati()
     sleep(1)
 
-    # Intermediates → Cup actions
-    UR5.MoveJ([18.21, -104.08, 61.66, -63.57, -90.0, -207.99], True); sleep(1)
-    UR5.MoveJ([-1.4,  -122.08, 133.07,-193.30, -90.0, -207.99], True); sleep(1)
-    UR5.MoveJ([7.226492, -67.173169, 131.934509, -247.104791, -97.617426, -40.2], True); sleep(1)
+    R = rotz(np.deg2rad(45)) * roty(np.deg2rad(45)) * rotx(np.deg2rad(180))
+    MS_T_UNLOCK = Mat([
+        [R[0,0], R[0,1], R[0,2], lever_r.x],
+        [R[1,0], R[1,1], R[1,2], lever_r.y],
+        [R[2,0], R[2,1], R[2,2], lever_r.z],
+        [0,      0,      0,      1]
+    ])  
+    
+    MS_T_OFFSET = Trans(-80.0, 117.5, 0.0)
 
-    UR5.MoveL(UR_T_SHUT, True); sleep(1)
-    UR5.MoveL(UR_T_OPEN, True)
-    RDK.Item("Show_Cup_Dispenser_Open", ITEM_TYPE_PROGRAM).RunCode(); sleep(1)
+    UR_T_UNLOCK   = UR_T_MS * MS_T_OFFSET * MS_T_UNLOCK * TCP_T_MTT.inv()
+    UR_T_APPROACH = Mat(UR_T_UNLOCK); UR_T_APPROACH[2,3] += 50
 
-    UR5.MoveL(UR_T_SHUT, True)
-    RDK.Item("Show_Cup_Dispenser_Shut", ITEM_TYPE_PROGRAM).RunCode(); sleep(1)
+    UR_T_SLIDE = translate_in_target_frame(UR_T_UNLOCK, UR_T_MS, dx=45, dy=0, dz=0)
+    UR_T_PRESS = translate_in_target_frame(UR_T_SLIDE,  UR_T_MS, dx=0,  dy=0, dz=-20)
+    UR_T_RETRACT = Mat(UR_T_PRESS); UR_T_RETRACT[2,3] += 50
 
-    # Lift 50 mm in world Z
-    UR_T_LIFT = Mat(UR_T_SHUT)
-    UR_T_LIFT[2,3] += 50
-    UR5.MoveL(UR_T_LIFT, True); sleep(1)
-
+    UR5.MoveL(UR_T_APPROACH, True); sleep(0.5)
+    UR5.MoveL(UR_T_UNLOCK,   True); sleep(0.5)
+    UR5.MoveL(UR_T_SLIDE,    True); sleep(0.5)
+    UR5.MoveL(UR_T_PRESS,    True); sleep(0.5)
+    UR5.MoveL(UR_T_RETRACT,  True); sleep(0.5)
+    
 def taskC():
     # Init & tool
     RDK, UR5, tls = init_task()
@@ -315,46 +330,9 @@ def taskC():
 
     UR_T_TCP_OFF = UR_T_MZ * MZ_T_PB_OFF * MT_T_PB.inv() * TCP_T_MT.inv() * (T_to_tip * Fixed_Rotation_X * Fixed_Rotation_Y * Fixed_Rotation_Z * T_from_tip) * Offset_OFF
     UR5.MoveL(UR_T_TCP_OFF, True)
-
-#---------------- Task B -----------------
-
-def translate_in_target_frame(base_pose_robot, target_frame, dx=0, dy=0, dz=0):
-    target_frame_translation = Trans(dx, dy, dz)
-    robot_frame_translation = target_frame * target_frame_translation * target_frame.inv()
-    return robot_frame_translation * base_pose_robot
-
-def taskB():
-    """
-    Executes Task B: Unlock the Mazzer Scale using the UR5 robot and Mazzer tool.
-    Computes transforms from the spreadsheet and runs the unlock sequence.
-    """
-    tls.mazzer_tool_attach_l_ati()
-    sleep(1)
-
-    R = rotz(np.deg2rad(45)) * roty(np.deg2rad(45)) * rotx(np.deg2rad(180))
-    MS_T_UNLOCK = Mat([
-        [R[0,0], R[0,1], R[0,2], lever_r.x],
-        [R[1,0], R[1,1], R[1,2], lever_r.y],
-        [R[2,0], R[2,1], R[2,2], lever_r.z],
-        [0,      0,      0,      1]
-    ])  
     
-    MS_T_OFFSET = Trans(-80.0, 117.5, 0.0)
-
-    UR_T_UNLOCK   = UR_T_MS * MS_T_OFFSET * MS_T_UNLOCK * TCP_T_MTT.inv()
-    UR_T_APPROACH = Mat(UR_T_UNLOCK); UR_T_APPROACH[2,3] += 50
-
-    UR_T_SLIDE = translate_in_target_frame(UR_T_UNLOCK, UR_T_MS, dx=45, dy=0, dz=0)
-    UR_T_PRESS = translate_in_target_frame(UR_T_SLIDE,  UR_T_MS, dx=0,  dy=0, dz=-20)
-    UR_T_RETRACT = Mat(UR_T_PRESS); UR_T_RETRACT[2,3] += 50
-
-    UR5.MoveL(UR_T_APPROACH, True); sleep(0.5)
-    UR5.MoveL(UR_T_UNLOCK,   True); sleep(0.5)
-    UR5.MoveL(UR_T_SLIDE,    True); sleep(0.5)
-    UR5.MoveL(UR_T_PRESS,    True); sleep(0.5)
-    UR5.MoveL(UR_T_RETRACT,  True); sleep(0.5)
+#---------------- Task E -----------------
     
-
 def taskE():
     """
     Task E: Lock the Mazzer scale (mirror of taskB unlock).
@@ -399,7 +377,33 @@ def taskE():
     # retract up
     UR_T_RETRACT = Mat(UR_T_PRESS_LOCK); UR_T_RETRACT[2,3] += 50
     UR5.MoveL(UR_T_RETRACT, True); sleep(0.4)
+    
+#---------------- Task M -----------------
 
+def taskM():
+    # Reset & attach tool
+    RDK.Item("Reset_Simulation_L", ITEM_TYPE_PROGRAM).RunCode()
+    tls.mazzer_tool_attach_l_ati()
+    sleep(1)
+
+    # Intermediates → Cup actions
+    UR5.MoveJ([18.21, -104.08, 61.66, -63.57, -90.0, -207.99], True); sleep(1)
+    UR5.MoveJ([-1.4,  -122.08, 133.07,-193.30, -90.0, -207.99], True); sleep(1)
+    UR5.MoveJ([7.226492, -67.173169, 131.934509, -247.104791, -97.617426, -40.2], True); sleep(1)
+
+    UR5.MoveL(UR_T_SHUT, True); sleep(1)
+    UR5.MoveL(UR_T_OPEN, True)
+    RDK.Item("Show_Cup_Dispenser_Open", ITEM_TYPE_PROGRAM).RunCode(); sleep(1)
+
+    UR5.MoveL(UR_T_SHUT, True)
+    RDK.Item("Show_Cup_Dispenser_Shut", ITEM_TYPE_PROGRAM).RunCode(); sleep(1)
+
+    # Lift 50 mm in world Z
+    UR_T_LIFT = Mat(UR_T_SHUT)
+    UR_T_LIFT[2,3] += 50
+    UR5.MoveL(UR_T_LIFT, True); sleep(1)
+
+#---------------- Task N -----------------
 def taskN():
     
     RDK.Item("Reset_Simulation_L", ITEM_TYPE_PROGRAM).RunCode()
