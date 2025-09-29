@@ -151,6 +151,9 @@ CD_T_FS   = Trans(cupDispFastener_local.x, cupDispFastener_local.y, cupDispFaste
 CD_T_SHUT = Trans(cupDispShut_local.x,     cupDispShut_local.y,     cupDispShut_local.z - 2)
 CD_T_OPEN = Trans(cupDispOpen_local.x,     cupDispOpen_local.y,     cupDispOpen_local.z - 3)
 
+
+#============================== Mazzer tool transforms ==============================
+
 # TCP -> Mazzer tool tip (50° cant + tip distance)
 theta = np.deg2rad(-50)
 TCP_T_MTT = Mat([
@@ -163,6 +166,27 @@ TCP_T_MTT = Mat([
 # Cup open/close targets
 UR_T_SHUT = UR_T_CD * CD_T_SHUT * TCP_T_MTT.inv()
 UR_T_OPEN = UR_T_CD * CD_T_OPEN * TCP_T_MTT.inv()
+
+#============================== Mazzer scale transforms ==============================
+# Define Mazzer Scale frame from fasteners
+ms_left  = point(*pointsList.loc[6-1,  ['X','Y','Z']])   # world
+ms_right = point(*pointsList.loc[7-1,  ['X','Y','Z']])   # world
+lever_r  = point(*pointsList.loc[31-1, ['X','Y','Z']])   # local
+tip_dist = float(pointsList.loc[50, 'Z'])
+
+v = ms_right - ms_left
+L = np.hypot(v.x, v.y)
+cos_t = v.y / L
+sin_t = -v.x / L
+theta = np.arctan2(sin_t, cos_t)
+
+UR_T_MS = Mat([
+    [np.cos(theta), -np.sin(theta), 0, ms_left.x],
+    [np.sin(theta),  np.cos(theta), 0, ms_left.y],
+    [0,              0,             1, ms_left.z],
+    [0,              0,             0, 1]
+])
+
 
 #=============================== Tasks =======================================
 
@@ -302,45 +326,17 @@ def taskB():
     tls.mazzer_tool_attach_l_ati()
     sleep(1)
 
-    # Define Mazzer Scale frame from fasteners
-    ms_left  = point(*pointsList.loc[6-1,  ['X','Y','Z']])   # world
-    ms_right = point(*pointsList.loc[7-1,  ['X','Y','Z']])   # world
-    lever_r  = point(*pointsList.loc[31-1, ['X','Y','Z']])   # local
-    tip_dist = float(pointsList.loc[50, 'Z'])
-
-    v = ms_right - ms_left
-    L = np.hypot(v.x, v.y)
-    cos_t = v.y / L
-    sin_t = -v.x / L
-    theta = np.arctan2(sin_t, cos_t)
-
-    UR_T_MS = Mat([
-        [np.cos(theta), -np.sin(theta), 0, ms_left.x],
-        [np.sin(theta),  np.cos(theta), 0, ms_left.y],
-        [0,              0,             1, ms_left.z],
-        [0,              0,             0, 1]
-    ])
-
     R = rotz(np.deg2rad(45)) * roty(np.deg2rad(45)) * rotx(np.deg2rad(180))
     MS_T_UNLOCK = Mat([
         [R[0,0], R[0,1], R[0,2], lever_r.x],
         [R[1,0], R[1,1], R[1,2], lever_r.y],
         [R[2,0], R[2,1], R[2,2], lever_r.z],
         [0,      0,      0,      1]
-    ])
-
-    MT_T_PB = Mat([[1,0,0,0],[0,1,0,0],[0,0,1,tip_dist],[0,0,0,1]])
-    thetaTool = np.deg2rad(-50)
-    TCP_T_MT = Mat([
-        [np.cos(thetaTool), -np.sin(thetaTool), 0, 0],
-        [np.sin(thetaTool),  np.cos(thetaTool), 0, 0],
-        [0, 0, 1, 0],
-        [0, 0, 0, 1]
-    ])
-
+    ])  
+    
     MS_T_OFFSET = Trans(-80.0, 117.5, 0.0)
 
-    UR_T_UNLOCK   = UR_T_MS * MS_T_OFFSET * MS_T_UNLOCK * MT_T_PB.inv() * TCP_T_MT.inv()
+    UR_T_UNLOCK   = UR_T_MS * MS_T_OFFSET * MS_T_UNLOCK * TCP_T_MTT.inv()
     UR_T_APPROACH = Mat(UR_T_UNLOCK); UR_T_APPROACH[2,3] += 50
 
     UR_T_SLIDE = translate_in_target_frame(UR_T_UNLOCK, UR_T_MS, dx=45, dy=0, dz=0)
@@ -352,6 +348,7 @@ def taskB():
     UR5.MoveL(UR_T_SLIDE,    True); sleep(0.5)
     UR5.MoveL(UR_T_PRESS,    True); sleep(0.5)
     UR5.MoveL(UR_T_RETRACT,  True); sleep(0.5)
+    
 
 def taskE():
     """
@@ -362,23 +359,6 @@ def taskE():
     tls.mazzer_tool_attach_l_ati()
     sleep(1)
 
-    ms_left  = point(*pointsList.loc[6-1,  ['X','Y','Z']])   # world
-    ms_right = point(*pointsList.loc[7-1,  ['X','Y','Z']])   # world
-    lever_r  = point(*pointsList.loc[31-1, ['X','Y','Z']])   # local lever datum (reuse)
-    tip_dist = float(pointsList.loc[50, 'Z'])
-
-    v = ms_right - ms_left
-    L = np.hypot(v.x, v.y)
-    cos_t = v.y / L
-    sin_t = -v.x / L
-    theta = np.arctan2(sin_t, cos_t)
-
-    UR_T_MS = Mat([
-        [np.cos(theta), -np.sin(theta), 0, ms_left.x],
-        [np.sin(theta),  np.cos(theta), 0, ms_left.y],
-        [0,              0,             1, ms_left.z],
-        [0,              0,             0, 1]
-    ])
 
     R = rotz(np.deg2rad(45)) * roty(np.deg2rad(45)) * rotx(np.deg2rad(180))
     MS_T_UNLOCK = Mat([
@@ -388,19 +368,10 @@ def taskE():
         [0,      0,      0,      1]
     ])
 
-    MT_T_PB = Mat([[1,0,0,0],[0,1,0,0],[0,0,1,tip_dist],[0,0,0,1]])
-    thetaTool = np.deg2rad(-50)
-    TCP_T_MT = Mat([
-        [np.cos(thetaTool), -np.sin(thetaTool), 0, 0],
-        [np.sin(thetaTool),  np.cos(thetaTool), 0, 0],
-        [0, 0, 1, 0],
-        [0, 0, 0, 1]
-    ])
-
-    # Same reach offset as taskB
+    # Same reach offset as taskB 
     MS_T_OFFSET = Trans(-40.0, 117.5, 0.0)
 
-    UR_T_UNLOCK   = UR_T_MS * MS_T_OFFSET * MS_T_UNLOCK * MT_T_PB.inv() * TCP_T_MT.inv()
+    UR_T_UNLOCK   = UR_T_MS * MS_T_OFFSET * MS_T_UNLOCK * TCP_T_MTT.inv()
     UR_T_APPROACH = Mat(UR_T_UNLOCK); UR_T_APPROACH[2,3] += 50
 
     # Mirror moves relative to MS frame:
@@ -427,7 +398,7 @@ def taskE():
 
 #------------------------------- Run -----------------------------------------
 
-#taskB()
+# taskB()
 #taskC()
 #taskM()
 taskE()
