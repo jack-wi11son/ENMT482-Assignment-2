@@ -165,7 +165,12 @@ TCP_T_MTT = Mat([
 
 # Cup open/close targets
 UR_T_SHUT = UR_T_CD * CD_T_SHUT * TCP_T_MTT.inv()
+UR_T_PICKUP = UR_T_CD * CD_T_SHUT * TCP_T_MTT.inv() 
 UR_T_OPEN = UR_T_CD * CD_T_OPEN * TCP_T_MTT.inv()
+
+Z_OFF = 100
+UR_T_PICKUP_ZWORLD = Mat(UR_T_PICKUP)
+UR_T_PICKUP_ZWORLD[2, 3] -= Z_OFF
 
 #============================== Mazzer scale transforms ==============================
 # Define Mazzer Scale frame from fasteners
@@ -395,6 +400,49 @@ def taskE():
     UR_T_RETRACT = Mat(UR_T_PRESS_LOCK); UR_T_RETRACT[2,3] += 50
     UR5.MoveL(UR_T_RETRACT, True); sleep(0.4)
 
+def taskN():
+    
+    RDK.Item("Reset_Simulation_L", ITEM_TYPE_PROGRAM).RunCode()
+    tls.cup_tool_attach_l_ati()
+    sleep(1)
+
+
+    UR5.MoveJ([18.21, -104.08, 61.66, -63.57, -90.0, -207.99], True); sleep(1)
+    UR5.MoveJ([-4.200000, -102.260000, 149.880000, -46.230000, -261.950000, -219.920000], True); sleep(1)
+
+
+    cupRim    = point(*pointsList.loc[20-1, ['X','Y','Z']])
+    cupToolP  = point(*pointsList.loc[48-1, ['X','Y','Z']])
+
+    UR_T_TCP_AT_RIM = UR_T_CD * Trans(cupRim.x, cupRim.y, cupRim.z) * UR5.PoseTool().inv()
+
+    tls.cup_tool_open_ur5(); sleep(0.3)
+
+    p_rim = point(*pointsList.loc[20-1, ['X','Y','Z']])   
+    p47   = point(*pointsList.loc[47-1, ['X','Y','Z']])   
+    p48   = point(*pointsList.loc[48-1, ['X','Y','Z']])   
+
+    cupToolDistance = pointsList.loc[47, 'Z']
+
+    theta_cup = 50
+    TCP_T_CUP = Mat([
+        [np.cos(theta_cup), -np.sin(theta_cup), 0, 0],
+        [np.sin(theta_cup),  np.cos(theta_cup), 0, 0],
+        [0, 0, 1, cupToolDistance],  
+        [0, 0, 0, 1]
+    ])
+
+    CD_T_RIM = Trans(p_rim.x, p_rim.y, p_rim.z)
+
+    UR_T_ALIGN    = UR_T_CD * CD_T_RIM * TCP_T_CUP.inv()
+
+    APPROACH_D = 40.0
+    UR_T_APPROACH = UR_T_CD * Trans(p_rim.x - APPROACH_D, p_rim.y, p_rim.z) * TCP_T_CUP.inv()
+
+    UR5.MoveL(UR_T_ALIGN, True); sleep(0.2)
+
+
+
 
 #------------------------------- Run -----------------------------------------
 
@@ -402,3 +450,4 @@ def taskE():
 #taskC()
 #taskM()
 #taskE()
+taskN()
