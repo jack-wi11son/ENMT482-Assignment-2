@@ -114,7 +114,11 @@ tls = tools.Tools(RDK)
 
 #=========================== Data load =======================================
 
-pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
+# pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
+
+filename = r"C:\Code\ENMT482"
+#import points
+pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
 
 #=========================== Data classes ====================================
 
@@ -155,10 +159,10 @@ CD_T_OPEN = Trans(cupDispOpen_local.x,     cupDispOpen_local.y,     cupDispOpen_
 #============================== Mazzer tool transforms ==============================
 
 # TCP -> Mazzer tool tip (50° cant + tip distance)
-theta = np.deg2rad(-50)
+theta_tool = np.deg2rad(-50)
 TCP_T_MTT = Mat([
-    [np.cos(theta), -np.sin(theta), 0, 0],
-    [np.sin(theta),  np.cos(theta), 0, 0],
+    [np.cos(theta_tool), -np.sin(theta_tool), 0, 0],
+    [np.sin(theta_tool),  np.cos(theta_tool), 0, 0],
     [0, 0, 1, float(mazzerToolDistance)],
     [0, 0, 0, 1]
 ])
@@ -177,7 +181,6 @@ UR_T_PICKUP_ZWORLD[2, 3] -= Z_OFF
 ms_left  = point(*pointsList.loc[6-1,  ['X','Y','Z']])   # world
 ms_right = point(*pointsList.loc[7-1,  ['X','Y','Z']])   # world
 lever_r  = point(*pointsList.loc[31-1, ['X','Y','Z']])   # local
-tip_dist = float(pointsList.loc[50, 'Z'])
 
 v = ms_right - ms_left
 L = np.hypot(v.x, v.y)
@@ -192,8 +195,64 @@ UR_T_MS = Mat([
     [0,              0,             0, 1]
 ])
 
+#============================== Rancilio scale transforms ==============================
+# Define Rancilio Scale frame from fasteners
+rs_left  = point(*pointsList.loc[12-1,  ['X','Y','Z']])   # world
+rs_right = point(*pointsList.loc[13-1,  ['X','Y','Z']])   # world
+rs_pan = point(*pointsList.loc[41-1,  ['X','Y','Z']])   # local
 
-#=============================== Tasks =======================================
+v_rs = rs_right - rs_left
+L_rs = np.hypot(v_rs.x, v_rs.y)
+cos_t_rs = v_rs.y / L_rs
+sin_t_rs = -v_rs.x / L_rs
+theta_rs = np.arctan2(sin_t_rs, cos_t_rs)
+UR_T_RS = Mat([
+    [np.cos(theta_rs), -np.sin(theta_rs), 0, rs_left.x],
+    [np.sin(theta_rs),  np.cos(theta_rs), 0, rs_left.y],
+    [0               , 0                , 1, rs_left.z],
+    [0               , 0                , 0, 1        ]
+])
+
+#============================== Rancilio tool ============================== 
+# Define points
+Basket_Center = point(*pointsList.loc[55-1,  ['X','Y','Z']])   # local
+TCP_T_POINT = Mat([
+    [np.cos(theta_tool) , -np.sin(theta_tool), 0, 0                       ],
+    [np.sin(theta_tool) ,  np.cos(theta_tool), 0, 0                       ],
+    [0                  , 0                  , 1, float(Basket_Center.z)  ],
+    [0                  , 0                  , 0, 1                       ]
+])
+
+#============================== Tasks ==============================
+#-----------------Task A -----------------
+# Pick up the Rancilio tool and place it on the Mazzer Scale pan.
+def taskA():
+    # Init & tool
+    RDK, UR5, tls = init_task()
+    # tls.rancilio_tool_attach_l_ati()
+    sleep(1)
+    
+    R = rotz(np.deg2rad(0)) * roty(np.deg2rad(270)) * rotx(np.deg2rad(0))
+     
+    RS_T_PC = Mat([
+                    [R[0,0] , R[0,1], R[0,2], rs_pan.x  ],
+                    [R[1,0] , R[1,1], R[1,2], rs_pan.y  ],
+                    [R[2,0] , R[2,1], R[2,2], rs_pan.z  ],
+                    [0      , 0     , 0     , 1         ]
+    ])
+
+    TCP_T_PC = TCP_T_POINT
+
+    RS_T_OFFSET = Trans(-315.0, 35.0, 30.0)
+
+    UR_T_TCP = UR_T_RS * RS_T_OFFSET * RS_T_PC * TCP_T_PC.inv()
+    
+    UR5.MoveJ([10.760000, -82.520000, 139.930000, -65.780000, 51.430000, -221.260000]); sleep(0.5)
+
+    UR5.MoveL(UR_T_TCP, True); sleep(0.5)
+
+
+    # Frame building
 
 #---------------- Task B -----------------
 
@@ -454,4 +513,5 @@ def taskN():
 #taskC()
 #taskM()
 #taskE()
-taskN()
+# taskN()
+taskA()
