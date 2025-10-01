@@ -119,11 +119,11 @@ def wait(t):
 
 #=========================== Data load =======================================
 
-pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
+# pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
 
 filename = r"C:\Code\ENMT482"
 #import points
-#pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
+pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
 
 #=========================== Data classes ====================================
 
@@ -237,6 +237,10 @@ UR_T_RS = Mat([
 # Define points
 RT_Basket_Center = point(*pointsList.loc[55-1,  ['X','Y','Z']])   # local
 RT_Ball_Bearing  = point(*pointsList.loc[54-1,  ['X','Y','Z']])   # local
+RT_Basket_Center = point(*pointsList.loc[55-1,  ['X','Y','Z']])   # local
+
+RT_Ball_Bearing  = point(*pointsList.loc[54-1,  ['X','Y','Z']])   # local
+
 TCP_T_POINT = Mat([
     [np.cos(theta_tool) , -np.sin(theta_tool), 0, 0                       ],
     [np.sin(theta_tool) ,  np.cos(theta_tool), 0, 0                       ],
@@ -244,11 +248,18 @@ TCP_T_POINT = Mat([
     [0                  , 0                  , 0, 1                       ]
 ])
 
-TCP_T_BBT = Mat([
-    [np.cos(theta_tool) , -np.sin(theta_tool), 0, float(RT_Ball_Bearing.x)],
-    [np.sin(theta_tool) ,  np.cos(theta_tool), 0, float(RT_Ball_Bearing.y)],
-    [0                  , 0                  , 1, float(RT_Ball_Bearing.z)],
-    [0                  , 0                  , 0, 1                       ]
+TCP_T_RT = Mat([
+    [np.cos(theta_tool) , -np.sin(theta_tool), 0, 0],
+    [np.sin(theta_tool) ,  np.cos(theta_tool), 0, 0],
+    [0                  , 0                  , 1, 0],
+    [0                  , 0                  , 0, 1]
+])
+
+RT_T_BBT = Mat([
+    [1, 0, 0, RT_Ball_Bearing.x],
+    [0, 1, 0, RT_Ball_Bearing.y],
+    [0, 0, 1, RT_Ball_Bearing.z],
+    [0, 0, 0, 1                ]
 ])
 
 #============================== Tasks ==============================
@@ -256,35 +267,43 @@ TCP_T_BBT = Mat([
 # Pick up the Rancilio tool and place it on the Mazzer Scale pan.
 def taskA():
     # Init & tool
-    RDK, UR5, tls = init_task()
     tls.rancilio_tool_attach_l_ati()
-    sleep(1)
-    
-    R = rotz(np.deg2rad(180)) * roty(np.deg2rad(270)) * rotx(np.deg2rad(0))
-     
-    print(ms_BB_local) 
+    sleep(1)    
+
     MS_T_BBS = Mat([
                     [1 , 0, 0, ms_BB_local.x  ],
                     [0 , 1, 0, ms_BB_local.y  ],
                     [0 , 0, 1, ms_BB_local.z  ],
-                    [0 , 0, 0, 1              ]   
+                    [0 , 0, 0, 1              ]  
     ])
+
     print(MS_T_BBS)
-    
+
+    #rotate tool refrence frame to Mazzer scale referance frame
+
     BBS_T_BBT = Mat([
-                    [0 , 0, 1, 0  ],
-                    [0 , -1, 0, 0  ],
-                    [1 , 0, 0, 0  ],
-                    [0      , 0     , 0     , 1  ]   
+                    [0, 0 , 1, 0],
+                    [0, -1, 0, 0],
+                    [1, 0 , 0, 0],
+                    [0, 0 , 0, 1]  
     ])
 
+    RT_T_RT = Mat([
+                    [ 1,  0,  0,  -5],
+                    [ 0,  1,  0,  -4],
+                    [ 0,  0,  1,  -3],
+                    [ 0,  0,  0,  1]  
+    ])
 
+    UR_T_TCP = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * TCP_T_RT.inv()
 
-    UR_T_TCP = UR_T_MS * MS_T_BBS * BBS_T_BBT * TCP_T_BBT.inv()
-    
+    UR5.MoveJ([93.92, -100.97, 123.30, -62.33, -19.99, -222.07], True);sleep(0.5)
 
-    UR5.MoveJ(UR_T_TCP, True); sleep(0.5)
+    UR5.MoveJ([110.92, -100.97, 147.30, -44.32, 62.01, -222.07], True);sleep(0.5)
 
+    UR5.MoveJ([155.120000, -94.630000, 149.270000, -55.610000, 121.740000, -220.280000], True); sleep(0.5)
+
+    UR5.MoveL(UR_T_TCP, True); sleep(0.5)
 
     # Frame building
 
@@ -593,9 +612,9 @@ def taskN():
     
 #------------------------------- Run -----------------------------------------
 
+taskA()
 #taskB()
 #taskC()
 #taskM() THIS IS IN OTHER FILE, I -> M -> J
 #taskE()
-taskN()
-# taskA()
+# taskN()
