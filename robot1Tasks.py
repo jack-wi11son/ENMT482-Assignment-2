@@ -106,19 +106,24 @@ def init_task():
     return RDK, UR5, tls
 
 #=========================== RoboDK bootstrap ================================
-
+RUNMODE = RUNMODE_SIMULATE
 RDK = Robolink()
 RDK.setRunMode(RUNMODE_SIMULATE)
 UR5 = RDK.Item("UR5", ITEM_TYPE_ROBOT)
 tls = tools.Tools(RDK)
 
+#=========================== Wait =======================================
+def wait(t):
+    if RUNMODE == RUNMODE_SIMULATE:
+        sleep(t)
+
 #=========================== Data load =======================================
 
-# pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
+pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
 
 filename = r"C:\Code\ENMT482"
 #import points
-pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
+#pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
 
 #=========================== Data classes ====================================
 
@@ -208,18 +213,25 @@ UR_T_MS = Mat([
 rs_left  = point(*pointsList.loc[12-1,  ['X','Y','Z']])   # world
 rs_right = point(*pointsList.loc[13-1,  ['X','Y','Z']])   # world
 rs_pan = point(*pointsList.loc[41-1,  ['X','Y','Z']])   # local
+rs_right_local = point(*pointsList.loc[40-1, ['X','Y','Z']])   # local
 
 v_rs = rs_right - rs_left
 L_rs = np.hypot(v_rs.x, v_rs.y)
-cos_t_rs = v_rs.y / L_rs
-sin_t_rs = -v_rs.x / L_rs
-theta_rs = np.arctan2(sin_t_rs, cos_t_rs)
+cos_t_rs = v_rs.x / L_rs
+sin_t_rs = v_rs.y / L_rs
+theta_rs_global = np.arctan2(sin_t_rs, cos_t_rs)
+theta_rs_local = np.arctan2(rs_right_local.y, rs_right_local.x)
+theta_rs = theta_rs_global - theta_rs_local
 UR_T_RS = Mat([
     [np.cos(theta_rs), -np.sin(theta_rs), 0, rs_left.x],
     [np.sin(theta_rs),  np.cos(theta_rs), 0, rs_left.y],
     [0               , 0                , 1, rs_left.z],
     [0               , 0                , 0, 1        ]
 ])
+
+
+
+
 
 #============================== Rancilio tool ============================== 
 # Define points
@@ -426,9 +438,7 @@ def taskC():
     
 def taskE():
     """
-    Task E: Lock the Mazzer scale (mirror of taskB unlock).
-    Uses the same transforms as taskB but slides the opposite way
-    with a shallower press.
+    Task E: Lock the Mazzer scale
     """
     tls.mazzer_tool_attach_l_ati()
     sleep(1)
@@ -442,13 +452,11 @@ def taskE():
         [0,      0,      0,      1]
     ])
 
-    # Same reach offset as taskB 
     MS_T_OFFSET = Trans(-40.0, 117.5, 0.0)
 
     UR_T_UNLOCK   = UR_T_MS * MS_T_OFFSET * MS_T_UNLOCK * TCP_T_MTT.inv()
     UR_T_APPROACH = Mat(UR_T_UNLOCK); UR_T_APPROACH[2,3] += 50
 
-    # Mirror moves relative to MS frame:
     SLIDE_BACK   = -45   
     PRESS_DEPTH  = -10   
 
@@ -494,56 +502,100 @@ def taskM():
     UR_T_LIFT[2,3] += 50
     UR5.MoveL(UR_T_LIFT, True); sleep(1)
 
+
 #---------------- Task N -----------------
 def taskN():
-    
+
+    cupDispFrame_world   = point(*pointsList.loc[1-1,  ['X','Y','Z']])
+    cupDispCupRim_local = point(*pointsList.loc[20-1, ['X','Y','Z']])
+
     RDK.Item("Reset_Simulation_L", ITEM_TYPE_PROGRAM).RunCode()
     tls.cup_tool_attach_l_ati()
-    sleep(1)
+    wait(1)
 
+    UR5.MoveJ([18.21, -104.08, 61.66, -63.57, -90.0, -207.99], True); wait(1)
 
-    UR5.MoveJ([18.21, -104.08, 61.66, -63.57, -90.0, -207.99], True); sleep(1)
-    UR5.MoveJ([-4.200000, -102.260000, 149.880000, -46.230000, -261.950000, -219.920000], True); sleep(1)
-
-
-    cupRim    = point(*pointsList.loc[20-1, ['X','Y','Z']])
-    cupToolP  = point(*pointsList.loc[48-1, ['X','Y','Z']])
-
-    UR_T_TCP_AT_RIM = UR_T_CD * Trans(cupRim.x, cupRim.y, cupRim.z) * UR5.PoseTool().inv()
-
-    tls.cup_tool_open_ur5(); sleep(0.3)
-
-    p_rim = point(*pointsList.loc[20-1, ['X','Y','Z']])   
-    p47   = point(*pointsList.loc[47-1, ['X','Y','Z']])   
-    p48   = point(*pointsList.loc[48-1, ['X','Y','Z']])   
-
-    cupToolDistance = pointsList.loc[47, 'Z']
-
-    theta_cup = 50
-    TCP_T_CUP = Mat([
-        [np.cos(theta_cup), -np.sin(theta_cup), 0, 0],
-        [np.sin(theta_cup),  np.cos(theta_cup), 0, 0],
-        [0, 0, 1, cupToolDistance],  
+    CD_T_CR = Mat([
+        [1, 0, 0, cupDispCupRim_local.x],
+        [0, 1, 0, cupDispCupRim_local.y],
+        [0, 0, 1, cupDispCupRim_local.z],
         [0, 0, 0, 1]
     ])
 
-    CD_T_RIM = Trans(p_rim.x, p_rim.y, p_rim.z)
+    CR_T_CTO = Mat([
+        [1, 0, 0, -25],
+        [0, 1, 0, 0],   
+        [0, 0, 1, 0],
+        [0, 0, 0, 1]
+    ])
 
-    UR_T_ALIGN    = UR_T_CD * CD_T_RIM * TCP_T_CUP.inv()
+    cupTool_CenterOpen = point(*pointsList.loc[48-1, ['X','Y','Z']]) #local
+    cupTool_CenterClose= point(*pointsList.loc[49-1, ['X','Y','Z']]) #local
 
-    APPROACH_D = 40.0
-    UR_T_APPROACH = UR_T_CD * Trans(p_rim.x - APPROACH_D, p_rim.y, p_rim.z) * TCP_T_CUP.inv()
+    CT_T_CTO = Mat([ 
+        [1, 0, 0, cupTool_CenterOpen.x],
+        [0, 1, 0, cupTool_CenterOpen.y],   
+        [0, 0, 1, cupTool_CenterOpen.z],
+        [0, 0, 0, 1]
+    ])
 
-    UR5.MoveL(UR_T_ALIGN, True); sleep(0.2)
+    theta_tool = np.deg2rad(-50)
+    
+    TCP_T_CT = Mat([
+        [np.cos(theta_tool), -np.sin(theta_tool), 0, 0],
+        [np.sin(theta_tool),  np.cos(theta_tool), 0, 0],
+        [0, 0, 1, 0],
+        [0, 0, 0, 1]
+    ])
+
+    UR_T_PICK = UR_T_CD * CD_T_CR * CR_T_CTO * CT_T_CTO.inv() * TCP_T_CT.inv()
+
+    UR5.MoveJ([18.200000, -104.070000, 105.060000, -63.570000, 79.840000, -207.980000], True); wait(1)
+    UR5.MoveJ([18.226298, -110.846897, 151.663576, -40.816679, 108.226298, -220.000000], True); wait(1)
+    tls.cup_tool_open_ur5()
+    wait(1)
+    UR5.MoveL(UR_T_PICK, True); wait(1)
+    tls.cup_tool_shut_ur5()
+    wait(1)
+    UR5.MoveJ([10.686267, -85.670635, 126.223001, -40.552366, 100.686267, -220.000000], True); wait(1)
+    UR5.MoveJ([18.226298, -110.846897, 151.663576, -40.816679, 108.226298, -220.000000], True); wait(1)
+
+    RS_T_PAN = Mat([
+        [1, 0, 0, rs_pan.x],
+        [0, 1, 0, rs_pan.y],
+        [0, 0, 1, rs_pan.z],
+        [0, 0, 0, 1]
+    ])
+
+    PAN_T_CTS = Mat([
+        [0, 0, 1, 0],
+        [0, -1, 0, 0],   
+        [1, 0, 0, 80],
+        [0, 0, 0, 1]
+    ])
+
+    CT_T_CTS = Mat([ 
+        [1, 0, 0, cupTool_CenterClose.x],
+        [0, 1, 0, cupTool_CenterClose.y],   
+        [0, 0, 1, cupTool_CenterClose.z],
+        [0, 0, 0, 1]
+    ])
 
 
+    UR_T_PAN = UR_T_RS * RS_T_PAN * PAN_T_CTS * CT_T_CTS.inv() * TCP_T_CT.inv()
+    UR_T_PAN_ = UR_T_RS * RS_T_PAN * PAN_T_CTS * CT_T_CTS.inv() * TCP_T_CT.inv()
 
-
+    UR5.MoveJ([-28.739516, -110.615692, 140.783652, -30.167960, 1.397668, -220.000000], True); wait(1)
+    UR5.MoveJ(UR_T_PAN, True); wait(1)
+    UR5.MoveJ([12.327092, -85.421901, 120.961133, -35.539231, 42.464276, -220.000000], True); wait(1)
+    tls.cup_tool_open_ur5(); wait(1)
+    UR5.MoveJ([-28.739516, -110.615692, 140.783652, -30.167960, 1.397668, -220.000000], True); wait(1)
+    
 #------------------------------- Run -----------------------------------------
 
-# taskB()
+#taskB()
 #taskC()
 #taskM() THIS IS IN OTHER FILE, I -> M -> J
 #taskE()
-# taskN()
-taskA()
+taskN()
+# taskA()
