@@ -602,19 +602,57 @@ def taskN():
 
 
     UR_T_PAN = UR_T_RS * RS_T_PAN * PAN_T_CTS * CT_T_CTS.inv() * TCP_T_CT.inv()
-    UR_T_PAN_ = UR_T_RS * RS_T_PAN * PAN_T_CTS * CT_T_CTS.inv() * TCP_T_CT.inv()
+   # UR_T_PAN_ = UR_T_RS * RS_T_PAN * PAN_T_CTS * CT_T_CTS.inv() * TCP_T_CT.inv()
 
     UR5.MoveJ([-28.739516, -110.615692, 140.783652, -30.167960, 1.397668, -220.000000], True); wait(1)
     UR5.MoveJ(UR_T_PAN, True); wait(1)
     UR5.MoveJ([12.327092, -85.421901, 120.961133, -35.539231, 42.464276, -220.000000], True); wait(1)
     tls.cup_tool_open_ur5(); wait(1)
     UR5.MoveJ([-28.739516, -110.615692, 140.783652, -30.167960, 1.397668, -220.000000], True); wait(1)
+
+    tls.cup_tool_detach_l_ati()
+
+def taskO():
+    RDK.Item("Reset_Simulation_L", ITEM_TYPE_PROGRAM).RunCode()
+    tls.mazzer_tool_attach_l_ati()
+
+    rs_frame_world   = point(*pointsList.loc[12-1,  ['X','Y','Z']])   # world
+    rs_level_right_local = point(*pointsList.loc[42-1, ['X','Y','Z']])   # local
+    
+
+    RS_T_LOCK = Mat([
+                    [1 , 0, 0, rs_level_right_local.x],
+                    [0 , 1, 0, rs_level_right_local.y],
+                    [0 , 0, 1, rs_level_right_local.z],
+                    [0 , 0, 0, 1        ]
+    ])
+
+    R_x = rotx(np.deg2rad(30)) 
+    R_y = roty(np.deg2rad(20)) 
+    R_z = rotz(np.deg2rad(20))
+
+    LOCK_T_MTT = Mat([
+                    [1 , 0, 0, 20  ],
+                    [0 , 0, -1, 0  ],
+                    [0 , 1, 0, 0  ],
+                    [0      , 0     , 0     , 1  ]
+    ])
+
+    UR_T_LOCK = UR_T_RS * RS_T_LOCK * R_x * R_y * R_z * LOCK_T_MTT * TCP_T_MTT.inv()
+
+    UR5.MoveJ(UR_T_LOCK, True); sleep(1)
+    
+
+
+
     
 #------------------------------- Run -----------------------------------------
 
 taskA()
 #taskB()
 #taskC()
-#taskM() THIS IS IN OTHER FILE, I -> M -> J
 #taskE()
-# taskN()
+#taskM() THIS IS IN OTHER FILE, I -> M -> J
+#taskN()
+taskO()
+# taskA()
