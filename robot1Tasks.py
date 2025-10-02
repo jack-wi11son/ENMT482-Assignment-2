@@ -267,6 +267,7 @@ RT_T_BBT = Mat([
 # Pick up the Rancilio tool and place it on the Mazzer Scale pan.
 def taskA():
     # Init & tool
+    RDK.Item("Reset_Simulation_L", ITEM_TYPE_PROGRAM).RunCode()
     tls.rancilio_tool_attach_l_ati()
     sleep(1)    
 
@@ -288,22 +289,45 @@ def taskA():
                     [0, 0 , 0, 1]  
     ])
 
+    #offsets tool to correct position
     RT_T_RT = Mat([
                     [ 1,  0,  0,  -5],
                     [ 0,  1,  0,  -4],
                     [ 0,  0,  1,  -3],
-                    [ 0,  0,  0,  1]  
+                    [ 0,  0,  0,  1 ]  
     ])
 
     UR_T_TCP = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * TCP_T_RT.inv()
 
-    UR5.MoveJ([93.92, -100.97, 123.30, -62.33, -19.99, -222.07], True);sleep(0.5)
+    UR5.MoveJ([93.92, -100.97, 123.30, -62.33, -19.99, -220], True);sleep(0.5)
 
-    UR5.MoveJ([110.92, -100.97, 147.30, -44.32, 62.01, -222.07], True);sleep(0.5)
+    UR5.MoveJ([110.92, -100.97, 147.30, -44.32, 62.01, -220], True);sleep(0.5)
 
-    UR5.MoveJ([155.120000, -94.630000, 149.270000, -55.610000, 121.740000, -220.280000], True); sleep(0.5)
+    UR5.MoveJ([151.658162, -85.922235, 139.339312, -53.417077, 121.671527, -220.], True); sleep(0.5)
+    
+    UR5.MoveJ([140.987672, -76.359466, 127.178985, -50.819519, 111.001037, -220], True); sleep(0.5)
 
     UR5.MoveL(UR_T_TCP, True); sleep(0.5)
+    
+    MS_slide_back = translate_in_target_frame(UR_T_TCP, UR_T_MS, dx=-45, dy=0, dz=0)
+    
+    tls.student_tool_detach()
+    
+    RDK.Item("Show_Mazzer_Scale_Rancilio_Tool", ITEM_TYPE_PROGRAM).RunCode()
+    
+    tool = RDK.Item("Rancilio_Tool_(UR5)", ITEM_TYPE_TOOL)
+    tool.setVisible(False, False)
+    
+
+    UR5.MoveL(MS_slide_back, True); sleep(0.5)
+    
+    MS_retreat = translate_in_target_frame(MS_slide_back, UR_T_MS, dx=0, dy=-40, dz=50)
+    
+    UR5.MoveL(MS_retreat, True); sleep(0.5)
+    
+    
+
+    
 
     # Frame building
 
