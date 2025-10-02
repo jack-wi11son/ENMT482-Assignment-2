@@ -179,7 +179,7 @@ sin_t = v.y / L
 theta_MS_global = np.arctan2(sin_t, cos_t)
 theta_MS_local = np.arctan2(ms_right_local.y, ms_right_local.x)
 theta_MS = theta_MS_global - theta_MS_local
-print(np.rad2deg(theta_MS))
+# print(np.rad2deg(theta_MS))
 UR_T_MS = Mat([
     [np.cos(theta_MS), -np.sin(theta_MS), 0, ms_left_global.x],
     [np.sin(theta_MS),  np.cos(theta_MS), 0, ms_left_global.y],
@@ -219,7 +219,7 @@ sin_t = v.y / L
 theta_WDT_global = np.arctan2(sin_t, cos_t)
 theta_WDT_local = np.arctan2(wdt_hole_local.y, wdt_hole_local.x)
 theta_WDT = theta_WDT_global - theta_WDT_local
-print(np.rad2deg(theta_WDT))
+# print(np.rad2deg(theta_WDT))
 UR_T_WDT = Mat([
     [np.cos(theta_WDT), -np.sin(theta_WDT), 0, wdt_frame_global.x],
     [np.sin(theta_WDT),  np.cos(theta_WDT), 0, wdt_frame_global.y],
@@ -325,7 +325,7 @@ def taskF():
 # Open the WDT fixture, and place the Rancilio tool into the WDT fixture.
 def taskGH():
 
-    tls.wdt_open
+    tls.wdt_open()
 
     if RUNMODE == RUNMODE_SIMULATE:
         RDK.Item("Show_WDT_Open", ITEM_TYPE_PROGRAM).RunCode()
@@ -439,7 +439,8 @@ def taskI():
     UR5.MoveJ([157.80, -78.49, 88.38, -99.89, -90.19, -60.00], True)
     wait(1)
 
-
+#-----------------Task M -----------------
+# Use the Mazzer tool to operate the cup dispenser.
 def taskM():
     
     # Intermediates → Cup actions
@@ -498,11 +499,82 @@ def taskM():
     sleep(1)
     tls.mazzer_tool_detach_l_ati()
     
+#-----------------Task J -----------------
+# Open the WDT fixture, remove the Rancilio tool and close the WDT fixture.
+def taskJ():
+
+    UR5.MoveJ([-29.820000, -81.770000, -71.110000, -117.100000, 90.000000, -222.820000], True)
+    wait(5)
+    UR5.MoveJ([2.038497, -88.057391, -145.377989, -124.335362, -88.176404, 139.770532], True)
+    wait(1)
+
+    tls.wdt_open()
+
+    if RUNMODE == RUNMODE_SIMULATE:
+        RDK.Item("Show_WDT_Open", ITEM_TYPE_PROGRAM).RunCode()
+    
+    # WDT frame to Rancilio basket center
+    WDT_T_RCEN = Mat([
+                        [ 0,  0,  -1,  0],
+                        [ 0,  1,  0,  0],
+                        [ 1,  0,  0,  RT_Basket_Depth],
+                        [ 0,  0,  0,  1]   
+    ])
+
+    ANGLE_ADJUST = 0 #degree
+    ANGLE_ADJUST = np.deg2rad(ANGLE_ADJUST)
+    Basket_Flat_Angle = RT_Basket_rad + ANGLE_ADJUST
+
+    RT_T_RCEN = Mat([
+                    [ np.cos(Basket_Flat_Angle),  0,  np.sin(Basket_Flat_Angle),  RT_Basket_Center.x],
+                    [ 0,  1,  0,                                          RT_Basket_Center.y],
+                    [ -np.sin(Basket_Flat_Angle),  0,  np.cos(Basket_Flat_Angle), RT_Basket_Center.z],
+                    [ 0,  0,  0,  1]   
+    ])
+
+    # accounts for tool 50 degree offset
+    theta = np.deg2rad(50)
+    RT_T_TCP = Mat([
+                    [np.cos(theta), -np.sin(theta), 0, 0],
+                    [np.sin(theta),  np.cos(theta), 0, 0],
+                    [0, 0, 1, 0],
+                    [0, 0, 0, 1]
+    ])
+
+    APPROACH = UR_T_WDT * WDT_T_RCEN * RT_T_RCEN.inv() * Trans(0,0,-30) * RT_T_TCP
+    UR5.MoveL(APPROACH, True)
+    wait(1)
+
+    UR_T_TCP = UR_T_WDT * WDT_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    UR5.MoveL(UR_T_TCP, True)
+    tls.student_tool_attach()
+    if RUNMODE == RUNMODE_SIMULATE:
+        RDK.Item("Hide_WDT_Rancilio_Tool", ITEM_TYPE_PROGRAM).RunCode()
+        RDK.Item("Rancilio_Tool_(UR5)", ITEM_TYPE_TOOL).setVisible(True, False)
+    wait(1)
+
+    # Lift up
+    LIFT = UR_T_WDT * Trans(0,0,50) * WDT_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    UR5.MoveL(LIFT, True)
+    wait(1)
+
+    RECEDE = UR_T_WDT * Trans(130,0,35) * WDT_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    UR5.MoveL(RECEDE, True)
+    wait(1)
+
+    tls.wdt_shut()
+    if RUNMODE == RUNMODE_SIMULATE:
+        robot_program = RDK.Item("Show_WDT_Shut", ITEM_TYPE_PROGRAM)
+        robot_program.RunCode()
+
+
 
 
 #------------------------------- Run -----------------------------------------
 
 # taskF()
-# taskGH()
+#taskGH()
 # taskI()
-taskM()
+#taskM()
+# THEN TASK N then back to J
+taskJ()
