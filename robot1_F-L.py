@@ -371,6 +371,9 @@ def taskGH():
     UR_T_TCP = UR_T_WDT * WDT_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
     UR5.MoveL(UR_T_TCP, True)
     tls.student_tool_detach()
+    if RUNMODE == RUNMODE_SIMULATE:
+        RDK.Item("Show_WDT_Rancilio_Tool", ITEM_TYPE_PROGRAM).RunCode()
+        RDK.Item("Rancilio_Tool_(UR5)", ITEM_TYPE_TOOL).setVisible(False, False)
     wait(1)
 
     RECEDE = UR_T_WDT * WDT_T_RCEN * RT_T_RCEN.inv() * Trans(0,0,-30) * RT_T_TCP
@@ -504,8 +507,8 @@ def taskM():
 def taskJ():
 
     UR5.MoveJ([-29.820000, -81.770000, -71.110000, -117.100000, 90.000000, -222.820000], True)
-    wait(5)
-    UR5.MoveJ([2.038497, -88.057391, -145.377989, -124.335362, -88.176404, 139.770532], True)
+    wait(1)
+    UR5.MoveJ([2.038497, -88.057391, -145.377989, -124.335362, -88.176404, -222.820000], True)
     wait(1)
 
     tls.wdt_open()
