@@ -279,15 +279,16 @@ RT_T_BBT = Mat([
     [0, 0, 1, RT_Ball_Bearing.z],
     [0, 0, 0, 1                ]
 ])
-
+####################################################################
 #============================== Tasks ==============================
+####################################################################
 #-----------------Task A -----------------
 # Pick up the Rancilio tool and place it on the Mazzer Scale pan.
 def taskA():
     # Init & tool
     RDK.Item("Reset_Simulation_L", ITEM_TYPE_PROGRAM).RunCode()
     tls.rancilio_tool_attach_l_ati()
-    sleep(1)    
+    wait(1)    
 
     MS_T_BBS = Mat([
                     [1 , 0, 0, ms_BB_local.x  ],
@@ -317,31 +318,30 @@ def taskA():
 
     UR_T_TCP = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * TCP_T_RT.inv()
 
-    UR5.MoveJ([93.92, -100.97, 123.30, -62.33, -19.99, -220], True);sleep(0.5)
+    UR5.MoveJ([93.92, -100.97, 123.30, -62.33, -19.99, -220], True);wait(0.5)
 
-    UR5.MoveJ([110.92, -100.97, 147.30, -44.32, 62.01, -220], True);sleep(0.5)
+    UR5.MoveJ([110.92, -100.97, 147.30, -44.32, 62.01, -220], True);wait(0.5)
 
-    UR5.MoveJ([151.658162, -85.922235, 139.339312, -53.417077, 121.671527, -220.], True); sleep(0.5)
+    UR5.MoveJ([151.658162, -85.922235, 139.339312, -53.417077, 121.671527, -220.], True); wait(0.5)
     
-    UR5.MoveJ([140.987672, -76.359466, 127.178985, -50.819519, 111.001037, -220], True); sleep(0.5)
+    UR5.MoveJ([140.987672, -76.359466, 127.178985, -50.819519, 111.001037, -220], True); wait(0.5)
 
-    UR5.MoveL(UR_T_TCP, True); sleep(0.5)
+    UR5.MoveL(UR_T_TCP, True); wait(0.5)
     
     MS_slide_back = translate_in_target_frame(UR_T_TCP, UR_T_MS, dx=-45, dy=0, dz=0)
     
     tls.student_tool_detach()
-    
     RDK.Item("Show_Mazzer_Scale_Rancilio_Tool", ITEM_TYPE_PROGRAM).RunCode()
-    
     tool = RDK.Item("Rancilio_Tool_(UR5)", ITEM_TYPE_TOOL)
     tool.setVisible(False, False)
+    sleep(1) # wait for tool attach DO NOT CHANGE TO WAIT!!!!!!!!!!!
     
 
-    UR5.MoveL(MS_slide_back, True); sleep(0.5)
+    UR5.MoveL(MS_slide_back, True); wait(0.5)
     
     MS_retreat = translate_in_target_frame(MS_slide_back, UR_T_MS, dx=0, dy=-40, dz=50)
     
-    UR5.MoveL(MS_retreat, True); sleep(0.5)
+    UR5.MoveL(MS_retreat, True); wait(0.5)
     
     
 
@@ -362,7 +362,7 @@ def taskB():
     Computes transforms from the spreadsheet and runs the unlock sequence.
     """
     tls.mazzer_tool_attach_l_ati()
-    sleep(1)
+    wait(1)
 
     
     MS_T_UNLOCK = Mat([
@@ -390,18 +390,17 @@ def taskB():
     UR_T_PRESS = translate_in_target_frame(UR_T_SLIDE,  UR_T_MS, dx=0,  dy=0, dz=-20)
     UR_T_RETRACT = Mat(UR_T_PRESS); UR_T_RETRACT[2,3] += 50
     
-    UR5.MoveJ([103.294451, -87.084113, 117.029404, -103.955260, -47.687938, -62.938557]); sleep(0.5)
+    UR5.MoveJ([103.294451, -87.084113, 117.029404, -103.955260, -47.687938, -62.938557]); wait(0.5)
 
-    UR5.MoveL(UR_T_UNLOCK,   True); sleep(0.5)
-    UR5.MoveL(UR_T_SLIDE,    True); sleep(0.5)
-    UR5.MoveL(UR_T_PRESS,    True); sleep(0.5)
-    UR5.MoveL(UR_T_RETRACT,  True); sleep(0.5)
+    UR5.MoveL(UR_T_UNLOCK,   True); wait(0.5)
+    UR5.MoveL(UR_T_SLIDE,    True); wait(0.5)
+    UR5.MoveL(UR_T_PRESS,    True); wait(0.5)
+    UR5.MoveL(UR_T_RETRACT,  True); wait(0.5)
     
 def taskC():
     # Init & tool
-    RDK, UR5, tls = init_task()
     tls.mazzer_tool_attach_l_ati()
-    sleep(1)
+    wait(1)
 
     # Points
     mazzerOnButton_mazzer   = point3D(*pointsList.loc[25, ['X','Y','Z']])
@@ -481,7 +480,7 @@ def taskC():
     UR5.MoveL(UR_T_TCP_ON, True)
 
     UR_T_TCP_ON = UR_T_MZ * MZ_T_PB_ON  * MT_T_PB.inv() * TCP_T_MT.inv() * (T_to_tip * Fixed_Rotation_X * Fixed_Rotation_Y * Fixed_Rotation_Z * T_from_tip) * Offset_ON * TouchOnButton
-    UR5.MoveL(UR_T_TCP_ON, True); sleep(1)
+    UR5.MoveL(UR_T_TCP_ON, True); wait(1)
 
     UR_T_TCP_ON = UR_T_MZ * MZ_T_PB_ON  * MT_T_PB.inv() * TCP_T_MT.inv() * (T_to_tip * Fixed_Rotation_X * Fixed_Rotation_Y * Fixed_Rotation_Z * T_from_tip) * Offset_ON
     UR5.MoveL(UR_T_TCP_ON, True)
@@ -490,7 +489,7 @@ def taskC():
     UR5.MoveL(UR_T_TCP_OFF, True)
 
     UR_T_TCP_OFF = UR_T_MZ * MZ_T_PB_OFF * MT_T_PB.inv() * TCP_T_MT.inv() * (T_to_tip * Fixed_Rotation_X * Fixed_Rotation_Y * Fixed_Rotation_Z * T_from_tip) * Offset_OFF * TouchOffButton
-    UR5.MoveL(UR_T_TCP_OFF, True); sleep(1)
+    UR5.MoveL(UR_T_TCP_OFF, True); wait(1)
 
     UR_T_TCP_OFF = UR_T_MZ * MZ_T_PB_OFF * MT_T_PB.inv() * TCP_T_MT.inv() * (T_to_tip * Fixed_Rotation_X * Fixed_Rotation_Y * Fixed_Rotation_Z * T_from_tip) * Offset_OFF
     UR5.MoveL(UR_T_TCP_OFF, True)
@@ -502,7 +501,7 @@ def taskE():
     Task E: Lock the Mazzer scale
     """
     tls.mazzer_tool_attach_l_ati()
-    sleep(1)
+    wait(1)
 
 
     R = rotz(np.deg2rad(45)) * roty(np.deg2rad(45)) * rotx(np.deg2rad(180))
@@ -522,21 +521,21 @@ def taskE():
     PRESS_DEPTH  = -10   
 
     UR5.MoveL(UR_T_APPROACH, True)
-    sleep(0.4)
+    wait(0.4)
     UR5.MoveL(UR_T_UNLOCK,   True)
-    sleep(0.2)
+    wait(0.2)
 
     # slide back in MS +X/-X 
     UR_T_SLIDE_BACK = translate_in_target_frame(UR_T_UNLOCK, UR_T_MS, dx=SLIDE_BACK, dy=0, dz=0)
-    UR5.MoveL(UR_T_SLIDE_BACK, True); sleep(0.2)
+    UR5.MoveL(UR_T_SLIDE_BACK, True); wait(0.2)
 
     # shallow press to lock
     UR_T_PRESS_LOCK = translate_in_target_frame(UR_T_SLIDE_BACK, UR_T_MS, dx=0, dy=0, dz=PRESS_DEPTH)
-    UR5.MoveL(UR_T_PRESS_LOCK, True); sleep(0.2)
+    UR5.MoveL(UR_T_PRESS_LOCK, True); wait(0.2)
 
     # retract up
     UR_T_RETRACT = Mat(UR_T_PRESS_LOCK); UR_T_RETRACT[2,3] += 50
-    UR5.MoveL(UR_T_RETRACT, True); sleep(0.4)
+    UR5.MoveL(UR_T_RETRACT, True); wait(0.4)
     
 #---------------- Task M -----------------
 
@@ -544,24 +543,24 @@ def taskM():
     # Reset & attach tool
     RDK.Item("Reset_Simulation_L", ITEM_TYPE_PROGRAM).RunCode()
     tls.mazzer_tool_attach_l_ati()
-    sleep(1)
+    wait(1)
 
     # Intermediates → Cup actions
-    UR5.MoveJ([18.21, -104.08, 61.66, -63.57, -90.0, -207.99], True); sleep(1)
-    UR5.MoveJ([-1.4,  -122.08, 133.07,-193.30, -90.0, -207.99], True); sleep(1)
-    UR5.MoveJ([7.226492, -67.173169, 131.934509, -247.104791, -97.617426, -40.2], True); sleep(1)
+    UR5.MoveJ([18.21, -104.08, 61.66, -63.57, -90.0, -207.99], True); wait(1)
+    UR5.MoveJ([-1.4,  -122.08, 133.07,-193.30, -90.0, -207.99], True); wait(1)
+    UR5.MoveJ([7.226492, -67.173169, 131.934509, -247.104791, -97.617426, -40.2], True); wait(1)
 
-    UR5.MoveL(UR_T_SHUT, True); sleep(1)
+    UR5.MoveL(UR_T_SHUT, True); wait(1)
     UR5.MoveL(UR_T_OPEN, True)
-    RDK.Item("Show_Cup_Dispenser_Open", ITEM_TYPE_PROGRAM).RunCode(); sleep(1)
+    RDK.Item("Show_Cup_Dispenser_Open", ITEM_TYPE_PROGRAM).RunCode(); wait(1)
 
     UR5.MoveL(UR_T_SHUT, True)
-    RDK.Item("Show_Cup_Dispenser_Shut", ITEM_TYPE_PROGRAM).RunCode(); sleep(1)
+    RDK.Item("Show_Cup_Dispenser_Shut", ITEM_TYPE_PROGRAM).RunCode(); wait(1)
 
     # Lift 50 mm in world Z
     UR_T_LIFT = Mat(UR_T_SHUT)
     UR_T_LIFT[2,3] += 50
-    UR5.MoveL(UR_T_LIFT, True); sleep(1)
+    UR5.MoveL(UR_T_LIFT, True); wait(1)
 
 
 #---------------- Task N -----------------
@@ -685,9 +684,9 @@ def taskO():
     UR_T_UNLOCK = UR_T_RS * RS_T_LOCK * Trans(-22, 0, 0) * R_x * R_y * R_z * LOCK_T_MTT * TCP_T_MTT.inv()
     UR_T_DOWN = UR_T_RS * RS_T_LOCK * Trans(-22, 0, -11) * R_x * R_y * R_z * LOCK_T_MTT * TCP_T_MTT.inv()
 
-    UR5.MoveJ(UR_T_LOCK, True); sleep(1)
-    UR5.MoveJ(UR_T_UNLOCK, True); sleep(1)
-    UR5.MoveJ(UR_T_DOWN, True); sleep(1)
+    UR5.MoveJ(UR_T_LOCK, True); wait(1)
+    UR5.MoveJ(UR_T_UNLOCK, True); wait(1)
+    UR5.MoveJ(UR_T_DOWN, True); wait(1)
     
 def taskP():
     rs_switch_local = point(*pointsList.loc[37-1,  ['X','Y','Z']])
