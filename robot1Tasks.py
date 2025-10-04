@@ -213,7 +213,7 @@ sin_t = v.y / L
 theta_MS_global = np.arctan2(sin_t, cos_t)
 theta_MS_local = np.arctan2(ms_right_local.y, ms_right_local.x)
 theta_MS = theta_MS_global - theta_MS_local
-print(np.rad2deg(theta_MS))
+# print(np.rad2deg(theta_MS))
 UR_T_MS = Mat([
     [np.cos(theta_MS), -np.sin(theta_MS), 0, ms_left_global.x],
     [np.sin(theta_MS),  np.cos(theta_MS), 0, ms_left_global.y],
@@ -323,6 +323,32 @@ UR_T_PUQ = Mat([
     [0,              0,             1, puq_frame_global.z],
     [0,              0,             0, 1]
 ])
+
+#============================ PC Frame transforms =====================================
+# Define pc frame from button (ROTATION AROUND X)
+pc_frame_global  = point(*pointsList.loc[56-1,  ['X','Y','Z']])   # world
+pc_edge_global = point(*pointsList.loc[57-1,  ['X','Y','Z']])   # world
+pc_edge_local  = point(*pointsList.loc[59-1, ['X','Y','Z']])   # local
+pc_silicone_local   = point(*pointsList.loc[60-1, ['X','Y','Z']])   # local
+pc_bristle_local   = point(*pointsList.loc[61-1, ['X','Y','Z']])   # local
+
+v = pc_edge_global - pc_frame_global
+L = np.hypot(v.y, v.z)
+cos_t = v.y / L
+sin_t = v.z / L
+theta_pc_global = np.arctan2(sin_t, cos_t)
+theta_pc_local = np.arctan2(pc_edge_local.z, pc_edge_local.y)
+theta_pc = theta_pc_global - theta_pc_local
+print(np.rad2deg(theta_pc))
+# FOR ROTATION AROUND X BUT THE EXCEL POINTS ARE COOKED
+UR_T_PC = Mat([
+    [1,                 0,                 0, pc_frame_global.x],
+    [0,  np.cos(theta_pc), -np.sin(theta_pc), pc_frame_global.y],
+    [0,  np.sin(theta_pc),  np.cos(theta_pc), pc_frame_global.z],
+    [0,              0,             0, 1]
+])
+
+
 
 # # CD local positions
 # CD_T_FS   = Trans(cupDispFastener_local.x, cupDispFastener_local.y, cupDispFastener_local.z)
@@ -1077,14 +1103,7 @@ def taskK():
 
 #-----------------Task L -----------------
 # Remove the Rancilio tool from the PUQ fixture, and insert it into the Rancilio group head.
-def taskL():
-
-    # UR5.MoveJ([-38.202940, -83.582134, -152.003279, -121.361578, -128.163400, -218.112422], True)
-    # wait(1)
-    UR5.MoveJ([-140.410000, -79.470000, -154.950000, -122.980000, -111.350000, -219.060000], True)
-    wait(1)
-    UR5.MoveJ([-101.427954, -85.311136, -147.190228, -113.660092, -50.987148, -233.233272], True)
-    wait(1)
+def taskLS(task):
 
     RF_T_GROUP = Mat([
                     [ 1,  0,  0,  rf_group_local.x],
@@ -1122,32 +1141,78 @@ def taskL():
     ])
 
     APPROACH = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(-45)) * Trans(100,0,-20) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
-    UR5.MoveL(APPROACH, True)
-    wait(1)
 
     MOVE_IN = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(-45)) * Trans(0,0,-20) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
-    UR5.MoveL(MOVE_IN, True)
-    wait(1)
 
     MOVE_UP = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(-45)) * Trans(0,0,0) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
-    UR5.MoveL(MOVE_UP, True)
-    wait(1)
 
     END_ANGLE = -10
     ROTATE_HALF = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad((-45+END_ANGLE)/2)) * Trans(0,0,0) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
     ROTATE_IN = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(END_ANGLE)) * Trans(0,0,0) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
-    UR5.MoveC(ROTATE_HALF, ROTATE_IN, True)
-    wait(1)
 
-    tls.student_tool_detach()
-    sleep(1) # wait for tool attach DO NOT CHANGE TO WAIT!!!!!!!!!!!
-    if RUNMODE == RUNMODE_SIMULATE:
-        RDK.Item("Show_Rancilio_Rancilio_Tool_Rotated", ITEM_TYPE_PROGRAM).RunCode()
-        RDK.Item("Rancilio_Tool_(UR5)", ITEM_TYPE_TOOL).setVisible(False, False)
+    RECEDE = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(END_ANGLE)) * Trans(50,0,0) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+
+    if task == 'L':
+        # UR5.MoveJ([-38.202940, -83.582134, -152.003279, -121.361578, -128.163400, -218.112422], True)
+        # wait(1)
+        UR5.MoveJ([-140.410000, -79.470000, -154.950000, -122.980000, -111.350000, -219.060000], True)
+        wait(1)
+        UR5.MoveJ([-101.427954, -85.311136, -147.190228, -113.660092, -50.987148, -233.233272], True)
+        wait(1)
+        
+        UR5.MoveL(APPROACH, True)
+        wait(1)
+
+        
+        UR5.MoveL(MOVE_IN, True)
+        wait(1)
+
+        
+        UR5.MoveL(MOVE_UP, True)
+        wait(1)
+
+
+        UR5.MoveC(ROTATE_HALF, ROTATE_IN, True)
+        wait(1)
+
+        tls.student_tool_detach()
+        sleep(2) # wait for tool attach DO NOT CHANGE TO WAIT!!!!!!!!!!!
+        if RUNMODE == RUNMODE_SIMULATE:
+            RDK.Item("Show_Rancilio_Rancilio_Tool_Rotated", ITEM_TYPE_PROGRAM).RunCode()
+            RDK.Item("Rancilio_Tool_(UR5)", ITEM_TYPE_TOOL).setVisible(False, False)
+        
+        
+        UR5.MoveL(RECEDE, True)
+        wait(1)
     
-    RECEDE =UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(END_ANGLE)) * Trans(50,0,0) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
-    UR5.MoveL(RECEDE, True)
-    wait(1)
+    elif task == 'S':
+
+        UR5.MoveJ([-77.820503, -81.776517, -71.118529, -117.103794, 90.001279, -222.820513], True)
+        wait(1)
+        UR5.MoveJ([-101.427954, -85.311136, -147.190228, -113.660092, -50.987148, -233.233272], True)
+        wait(1)
+        
+
+        UR5.MoveJ(RECEDE, True)
+        wait(1)
+
+        UR5.MoveL(ROTATE_IN, True)
+        sleep(1)
+
+        tls.student_tool_attach()
+        if RUNMODE == RUNMODE_SIMULATE:
+            RDK.Item("Hide_Rancilio_Rancilio_Tool_Rotated", ITEM_TYPE_PROGRAM).RunCode()
+            RDK.Item("Rancilio_Tool_(UR5)", ITEM_TYPE_TOOL).setVisible(True, False)
+        sleep(3) # wait for tool attach DO NOT CHANGE TO WAIT!!!!!!!!!!!
+
+        UR5.MoveC(ROTATE_HALF, MOVE_UP, True)
+        wait(1)
+
+        UR5.MoveL(MOVE_IN, True)
+        wait(1)
+
+        UR5.MoveL(APPROACH, True)
+        wait(1)
 
 
 # #---------------- Task M -----------------
@@ -1174,7 +1239,8 @@ def taskL():
 #     UR_T_LIFT[2,3] += 50
 #     UR5.MoveL(UR_T_LIFT, True); wait(1)
 
-
+#-----------------Task O -----------------
+# Use the Mazzer tool to unlock the Rancilio Scale.
 def taskO():
     # RDK.Item("Reset_Simulation_L", ITEM_TYPE_PROGRAM).RunCode()
     UR5.MoveJ([-95.400000, -77.540000, -117.080000, -176.950000, -82.940000, -220.290000], True); wait(1)
@@ -1216,7 +1282,10 @@ def taskO():
     UR5.MoveL(UR_T_DOWN, True); wait(1)
 
     UR5.MoveJ([56.645269, -72.135768, 135.836747, -186.159332, -137.398484, -88.343337], True); wait(1)
-    
+
+#-----------------Task P -----------------
+# Use the Mazzer tool to operate the Rancilio hot water switch until the scale reports
+# 32±0.1g of water has been dispensed in the cup.
 def taskP():
     rs_switch_local = point(*pointsList.loc[37-1,  ['X','Y','Z']])
 
@@ -1249,8 +1318,112 @@ def taskP():
     UR5.MoveJ(UR_T_SWITCH_PUSH, True); wait(1) #off
     UR5.MoveJ(UR_T_SWITCH, True); wait(1)
  
+#-----------------Task S -----------------
+# Remove the Rancilio tool from the group head.
+# This task is combined with Task L as they both use the Rancilio tool rotations
 
+
+#-----------------Task T -----------------
+# Position the Rancilio tool over the Rancilio Tool Cleaner fixture silicone brush, and
+# actuate for 5s.
+def taskTU():
+
+    UR5.MoveJ([-76.079301, -83.297595, -125.585667, -142.556536, -11.314769, -223.896431], True)
+    wait(1)
+    UR5.MoveJ([-98.389316, -88.990429, -119.931453, -149.831556, -98.539191, -215.624382], True)
+    wait(1)
+    UR5.MoveJ([-104.838505, -89.727703, -114.297091, -154.749022, -104.972202, -38.392139], True)
+    wait(1)
+
+    PC_T_SILICONE = Mat([
+                    [ 1,  0,  0,  pc_silicone_local.x],
+                    [ 0,  1,  0,  pc_silicone_local.y],
+                    [ 0,  0,  1,  pc_silicone_local.z],
+                    [ 0,  0,  0,  1]   
+    ])
+
+    # UNDO the PC Frame roatation around the X axis (its weird)
+    Rot_X = RotX(np.deg2rad(-theta_pc))
+
+    SILICONE_T_RCEN = Mat([
+                    [ 0,  1,  0,  0],
+                    [ 0,  0,  -1,  0],
+                    [ -1,  0,  0,  0],
+                    [ 0,  0,  0,  1]   
+    ])
+
+    ANGLE_ADJUST = 0 #degree
+    ANGLE_ADJUST = np.deg2rad(ANGLE_ADJUST)
+    Basket_Flat_Angle = RT_Basket_rad + ANGLE_ADJUST
+
+    # Rancilio Tool base to the basket centre with the basket angle applied
+    RT_T_RCEN = Mat([
+                    [ np.cos(Basket_Flat_Angle),  0,  np.sin(Basket_Flat_Angle),  RT_Basket_Center.x],
+                    [ 0,  1,  0,                                          RT_Basket_Center.y],
+                    [ -np.sin(Basket_Flat_Angle),  0,  np.cos(Basket_Flat_Angle), RT_Basket_Center.z],
+                    [ 0,  0,  0,  1]   
+    ])
+
+    # accounts for tool 50 degree offset
+    theta = np.deg2rad(50)
+    RT_T_TCP = Mat([
+                    [np.cos(theta), -np.sin(theta), 0, 0],
+                    [np.sin(theta),  np.cos(theta), 0, 0],
+                    [0, 0, 1, 0],
+                    [0, 0, 0, 1]
+    ])
+
+    APPROACH = UR_T_PC * PC_T_SILICONE * Rot_X * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    UR5.MoveJ(APPROACH, True)
+    wait(1)
+
+    # Inside depth of basket is approx 22mm, add 3mm for pushing the brush down
+    CLEAN = UR_T_PC * PC_T_SILICONE * Rot_X * Trans(0,0, -22-3) * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    UR5.MoveL(CLEAN, True)
+    sleep(5)  # wait for cleaning DO NOT CHANGE TO WAIT!!!!!!!!!!!
+
+    RECEDE = UR_T_PC * PC_T_SILICONE * Rot_X * Trans(0,0, 30) * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    UR5.MoveL(RECEDE, True)
+    wait(1)
+
+    PC_T_BRISTLE = Mat([
+                    [ 1,  0,  0,  pc_bristle_local.x],
+                    [ 0,  1,  0,  pc_bristle_local.y],
+                    [ 0,  0,  1,  pc_bristle_local.z],
+                    [ 0,  0,  0,  1]   
+    ])
+
+    APPROACH = UR_T_PC * PC_T_BRISTLE * Rot_X * Trans(0,0, 30) * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    UR5.MoveJ(APPROACH, True)
+    wait(1)
+
+    APPROACH = UR_T_PC * PC_T_BRISTLE * Rot_X * Trans(0,0, 0) * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    UR5.MoveJ(APPROACH, True)
+    wait(1)
+
+    # Inside depth of basket is approx 22mm, add 3mm for pushing the brush down
+    CLEAN = UR_T_PC * PC_T_BRISTLE * Rot_X * Trans(0,0, -22-3) * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    UR5.MoveL(CLEAN, True)
+    sleep(5)  # wait for cleaning DO NOT CHANGE TO WAIT!!!!!!!!!!!
+
+    RECEDE = UR_T_PC * PC_T_BRISTLE * Rot_X * Trans(0,0, 30) * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    UR5.MoveL(RECEDE, True)
+    wait(1)
+
+    UR5.MoveJ([-89.318471, -66.314651, -131.290988, -164.026311, -89.594127, -40.451251], True)
+    wait(1)
+
+#-----------------Task V -----------------
+# Return the Rancilio tool to the tool stand.
+def taskV():
+
+    tls.rancilio_tool_detach_r_ati()
     
+    # Home
+    UR5.MoveJ([-0.000000, -90.000000, -90.000000, -90.000000, 90.000000, 0.000000], True)
+    wait(1)
+
+
 #------------------------------- Run -----------------------------------------
 
 #taskA()
@@ -1265,6 +1438,11 @@ def taskP():
 # taskN() # out of alphabetical order
 # taskJ()
 # taskK()
-# taskL()
-taskO()
+# taskLS('L')
+# taskO()
 # taskP()
+# taskQ()
+# taskR()
+# taskLS('S')
+taskTU()
+taskV()
