@@ -119,11 +119,11 @@ def wait(t):
 
 #=========================== Data load =======================================
 
-# pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
+pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
 
-filename = r"C:\Code\ENMT482"
+#filename = r"C:\Code\ENMT482"
 #import points
-pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
+#pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
 
 #=========================== Data classes ====================================
 
@@ -229,8 +229,26 @@ UR_T_RS = Mat([
     [0               , 0                , 0, 1        ]
 ])
 
+#============================== Rancilio Frame Transforms
 
+rf_right = point(*pointsList.loc[11-1, ['X','Y','Z']])
+rf_left = point(*pointsList.loc[10-1, ['X', 'Y','Z']])
+rf_right_local = point(*pointsList.loc[36-1, ['X','Y','Z']])
 
+v_rf = rf_right - rf_left
+L_rf = np.hypot(v_rf.x, v_rf.y)
+cos_t_rf = v_rf.x / L_rf
+sin_t_rf = v_rf.y / L_rf
+theta_rf_global = np.arctan2(sin_t_rf, cos_t_rf)
+theta_rf_local = np.arctan2(rf_right_local.y, rf_right_local.x)
+theta_rf = theta_rf_global - theta_rf_local
+
+UR_T_RF = Mat([
+    [np.cos(theta_rf), -np.sin(theta_rf), 0, rf_left.x],
+    [np.sin(theta_rf),  np.cos(theta_rf), 0, rf_left.y],
+    [0               , 0                , 1, rf_left.z],
+    [0               , 0                , 0, 1        ]
+])
 
 
 #============================== Rancilio tool ============================== 
@@ -656,26 +674,62 @@ def taskO():
     R_z = rotz(np.deg2rad(20))
 
     LOCK_T_MTT = Mat([
-                    [1 , 0, 0, 20  ],
+                    [1 , 0, 0, 0  ],
                     [0 , 0, -1, 0  ],
                     [0 , 1, 0, 0  ],
                     [0      , 0     , 0     , 1  ]
     ])
 
-    UR_T_LOCK = UR_T_RS * RS_T_LOCK * R_x * R_y * R_z * LOCK_T_MTT * TCP_T_MTT.inv()
+
+    UR_T_LOCK = UR_T_RS * RS_T_LOCK * Trans(15,0, 0) * R_x * R_y * R_z * LOCK_T_MTT * TCP_T_MTT.inv()
+    UR_T_UNLOCK = UR_T_RS * RS_T_LOCK * Trans(-22, 0, 0) * R_x * R_y * R_z * LOCK_T_MTT * TCP_T_MTT.inv()
+    UR_T_DOWN = UR_T_RS * RS_T_LOCK * Trans(-22, 0, -11) * R_x * R_y * R_z * LOCK_T_MTT * TCP_T_MTT.inv()
 
     UR5.MoveJ(UR_T_LOCK, True); sleep(1)
+    UR5.MoveJ(UR_T_UNLOCK, True); sleep(1)
+    UR5.MoveJ(UR_T_DOWN, True); sleep(1)
+    
+def taskP():
+    rs_switch_local = point(*pointsList.loc[37-1,  ['X','Y','Z']])
+
+    RDK.Item("Reset_Simulation_L", ITEM_TYPE_PROGRAM).RunCode()
+    tls.mazzer_tool_attach_l_ati()
+
+    RS_T_SWITCH = Mat([
+                    [1 , 0, 0, rs_switch_local.x],
+                    [0 , 1, 0, rs_switch_local.y],
+                    [0 , 0, 1, rs_switch_local.z],
+                    [0 , 0, 0, 1        ]
+    ])
+
+    SWITCH_T_MTT = Mat([
+                    [ 0,  0, -1, 0], 
+                    [ 1,  0,  0, 0],
+                    [ 0, -1,  0, 0],
+                    [ 0,  0,  0, 1],
+])
+
     
 
+    UR_T_SWITCH = UR_T_RF * RS_T_SWITCH * SWITCH_T_MTT * TCP_T_MTT.inv()
+    UR_T_SWITCH_PUSH = UR_T_RF * RS_T_SWITCH * Trans(-7, 0, 0) * SWITCH_T_MTT * TCP_T_MTT.inv()
 
+    # Need to weight scales
+    UR5.MoveJ(UR_T_SWITCH, True); wait(1)
+    UR5.MoveJ(UR_T_SWITCH_PUSH, True); wait(1) #on
+    UR5.MoveJ(UR_T_SWITCH, True); wait(1)
+    UR5.MoveJ(UR_T_SWITCH_PUSH, True); wait(1) #off
+    UR5.MoveJ(UR_T_SWITCH, True); wait(1)
+ 
 
     
 #------------------------------- Run -----------------------------------------
 
-taskA()
+#taskA()
 #taskB()
 #taskC()
 #taskE()
 #taskM() THIS IS IN OTHER FILE, I -> M -> J
 #taskN()
-# taskO()
+#taskO()
+taskP()
