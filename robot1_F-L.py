@@ -161,7 +161,22 @@ TCP_T_BBT = Mat([
 ])
 
 #============================== Cup tool =================================== 
+cupTool_CenterOpen = point(*pointsList.loc[48-1, ['X','Y','Z']]) #local
+cupTool_CenterClose= point(*pointsList.loc[49-1, ['X','Y','Z']]) #local
 
+CT_T_CTO = Mat([ 
+    [1, 0, 0, cupTool_CenterOpen.x],
+    [0, 1, 0, cupTool_CenterOpen.y],   
+    [0, 0, 1, cupTool_CenterOpen.z],
+    [0, 0, 0, 1]
+])
+
+CT_T_CTS = Mat([ 
+    [1, 0, 0, cupTool_CenterClose.x],
+    [0, 1, 0, cupTool_CenterClose.y],   
+    [0, 0, 1, cupTool_CenterClose.z],
+    [0, 0, 0, 1]
+])
 
 #======================= Mazzer scale transforms ===========================
 # Define Mazzer Scale frame from fasteners
