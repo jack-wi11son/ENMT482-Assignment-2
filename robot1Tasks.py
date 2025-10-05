@@ -78,6 +78,18 @@ import pandas as pd
 import numpy as np
 from dataclasses import dataclass
 
+#=========================== Modbus scale client ==============================
+
+import sys, time
+from collections import deque
+from modbus_scale_client import modbus_scale_client
+
+def define_scale(name:str) -> modbus_scale_client:
+    if name == "rancilio":
+        return modbus_scale_client.ModbusScaleClient(host="192.168.20.3")
+    elif name == "mazzer":
+        return modbus_scale_client.ModbusScaleClient(host="192.168.20.4")
+    raise ValueError("Incorrect IP address given")
 
 #=========================== Small utilities =================================
 
@@ -1311,11 +1323,23 @@ def taskP():
     UR_T_SWITCH = UR_T_RF * RS_T_SWITCH * SWITCH_T_MTT * TCP_T_MTT.inv()
     UR_T_SWITCH_PUSH = UR_T_RF * RS_T_SWITCH * Trans(-7, 0, 0) * SWITCH_T_MTT * TCP_T_MTT.inv()
 
-    # Need to weight scales
     UR5.MoveJ(UR_T_SWITCH, True); wait(1)
+    scale = define_scale("rancilio")
+    g = scale.read()
+    g = 0
+    print(f"[INFO] Scale tared to {g:.1f} g")
     UR5.MoveJ(UR_T_SWITCH_PUSH, True); wait(1) #on
     UR5.MoveJ(UR_T_SWITCH, True); wait(1)
-    UR5.MoveJ(UR_T_SWITCH_PUSH, True); wait(1) #off
+    while True:
+        g = scale.read()
+        if g == -9999.9:
+            print("[ERROR] Scale/broker not providing data"); break
+        if g >= 32.0:
+            UR5.MoveJ(UR_T_SWITCH_PUSH, True)      # OFF
+            print(f"[INFO] Scale reached {g:.1f} g — OFF pressed")
+            break
+        time.sleep(0.002)
+        print(f"[INFO] Scale reading {g:.1f} g")
     UR5.MoveJ(UR_T_SWITCH, True); wait(1)
  
 #-----------------Task S -----------------
@@ -1440,9 +1464,9 @@ def taskV():
 # taskK()
 # taskLS('L')
 # taskO()
-# taskP()
+taskP()
 # taskQ()
 # taskR()
 # taskLS('S')
-taskTU()
-taskV()
+#taskTU()
+#taskV()
