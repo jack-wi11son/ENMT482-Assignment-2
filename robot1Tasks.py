@@ -131,11 +131,11 @@ def wait(t):
 
 #=========================== Data load =======================================
 
-pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
+# pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
 
-#filename = r"C:\Code\ENMT482"
+filename = r"C:\Code\ENMT482"
 #import points
-#pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
+pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
 
 #=========================== Data classes ====================================
 
@@ -508,19 +508,19 @@ def taskC():
     wait(1)
 
     # Points
-    mazzerOnButton_mazzer   = point3D(*pointsList.loc[25, ['X','Y','Z']])
-    mazzerOffButton_mazzer  = point3D(*pointsList.loc[24, ['X','Y','Z']])
-    mazzerToolDistance      = pointsList.loc[50, 'Z']
-    mazzerDoseHopperApex_w  = point3D(*pointsList.loc[2,  ['X','Y','Z']])
-    mazzerDoseHopperEdge_w  = point3D(*pointsList.loc[3,  ['X','Y','Z']])
-    mazzerBeanLidApex_w     = point3D(*pointsList.loc[4,  ['X','Y','Z']])
+    mazzerOnButton_mazzer   = point3D(*pointsList.loc[26-1, ['X','Y','Z']])
+    mazzerOffButton_mazzer  = point3D(*pointsList.loc[25-1, ['X','Y','Z']])
+    mazzerToolDistance      = pointsList.loc[51-1, 'Z']
+    mazzerDoseHopperApex_w  = point3D(*pointsList.loc[3-1,  ['X','Y','Z']])
+    mazzerDoseHopperEdge_w  = point3D(*pointsList.loc[4-1,  ['X','Y','Z']])
+    mazzerBeanLidApex_w     = point3D(*pointsList.loc[5-1,  ['X','Y','Z']])
 
     # Frame building
     mz_ref_to_lid = mazzerBeanLidApex_w - mazzerDoseHopperApex_w
     bottom = np.hypot(mz_ref_to_lid.x, mz_ref_to_lid.y)
     theta_prime = np.arctan2(mz_ref_to_lid.z, bottom)
 
-    MZ_T_MZp = Mat([
+    MZp_T_MZ = Mat([
         [1, 0, 0, 0],
         [0, np.cos(theta_prime), -np.sin(theta_prime), 0],
         [0, np.sin(theta_prime),  np.cos(theta_prime), 0],
@@ -540,7 +540,7 @@ def taskC():
         [0, 0, 0, 1]
     ])
 
-    UR_T_MZ = UR_T_MZp * MZ_T_MZp
+    UR_T_MZ = UR_T_MZp * MZp_T_MZ
 
     MZ_T_PB_ON  = Mat([[0,0,-1, mazzerOnButton_mazzer.x],
                        [0,1,0, mazzerOnButton_mazzer.y],
@@ -599,6 +599,84 @@ def taskC():
     UR_T_TCP_OFF = UR_T_MZ * MZ_T_PB_OFF * MT_T_PB.inv() * TCP_T_MT.inv() * (T_to_tip * Fixed_Rotation_X * Fixed_Rotation_Y * Fixed_Rotation_Z * T_from_tip) * Offset_OFF
     UR5.MoveL(UR_T_TCP_OFF, True)
     
+#---------------- Task E -----------------
+# Use the Mazzer tool to pull the Mazzer dosing lever until the scale reports 20±0.1g of
+# coffee grounds has been deposited in the Rancilio tool
+def taskD():
+    
+    # Points
+    mazzerDoseHopperApex_w  = point(*pointsList.loc[3-1,  ['X','Y','Z']]) #global
+    mazzerDoseHopperEdge_w  = point(*pointsList.loc[4-1,  ['X','Y','Z']]) #global
+    mazzerBeanLidApex_w     = point(*pointsList.loc[5-1,  ['X','Y','Z']]) #global
+    mazzerDoseLevel_local   = point(*pointsList.loc[24-1, ['X','Y','Z']]) #local
+    
+    mz_ref_to_lid = mazzerBeanLidApex_w - mazzerDoseHopperApex_w
+    bottom = np.hypot(mz_ref_to_lid.x, mz_ref_to_lid.y)
+    theta_prime = np.arctan2(mz_ref_to_lid.z, bottom)
+    
+    MZ_T_MZp = Mat([
+        [1, 0, 0, 0],
+        [0, np.cos(theta_prime), -np.sin(theta_prime), 0],
+        [0, np.sin(theta_prime),  np.cos(theta_prime), 0],
+        [0, 0, 0, 1]
+    ])
+
+    lid_vec = mazzerDoseHopperEdge_w - mazzerDoseHopperApex_w
+    lid_len = np.hypot(lid_vec.x, lid_vec.y)
+    cos_t   = lid_vec.y / lid_len
+    sin_t   = -lid_vec.x / lid_len
+    theta   = np.arctan2(sin_t, cos_t) - np.pi/2
+
+    UR_T_MZp = Mat([
+        [np.cos(theta), -np.sin(theta), 0, mazzerDoseHopperApex_w.x],
+        [np.sin(theta),  np.cos(theta), 0, mazzerDoseHopperApex_w.y],
+        [0, 0, 1, mazzerDoseHopperApex_w.z],
+        [0, 0, 0, 1]
+    ])
+
+    UR_T_MZ = UR_T_MZp * MZ_T_MZp
+    
+    MZ_T_MZL = Mat([[1, 0, 0, mazzerDoseLevel_local.x],
+                    [0, 1, 0, mazzerDoseLevel_local.y],
+                    [0, 0, 1, mazzerDoseLevel_local.z],
+                    [0, 0, 0, 1]
+    ])
+    
+    R = rotz(np.deg2rad(0)) * roty(np.deg2rad(220)) * rotx(np.deg2rad(0))
+    
+    MZL_T_MTT = Mat([
+        [R[0,0], R[0,1], R[0,2], 0],
+        [R[1,0], R[1,1], R[1,2], 0],
+        [R[2,0], R[2,1], R[2,2], 0],
+        [0, 0, 0, 1        ]
+    ])  
+    
+    UR_T_MZL = UR_T_MZ * MZ_T_MZL * MZL_T_MTT * TCP_T_MTT.inv()
+
+    UR_T_APPROACH = Mat(UR_T_MZL) * Trans(0, 0, -30) 
+    UR_T_PUSH = Mat(UR_T_MZL) * Trans(0, 0, 15)
+    tls.mazzer_tool_attach_l_ati()
+    UR5.MoveJ(UR_T_APPROACH); wait(1)
+    
+    
+    scale = define_scale("mazzer")
+    g = scale.read()
+    g = 0
+    
+    UR5.MoveL(UR_T_PUSH); 
+    
+    print(f"[INFO] Scale tared to {g:.1f} g")
+    while True:
+        g = scale.read()
+        if g >= 20.0:
+            UR5.MoveJ(UR_T_APPROACH, True)      # OFF
+            print(f"[INFO] Scale reached {g:.1f} g — Depressed")
+            break
+        if g == -9999.9:
+            print("[ERROR] Scale/broker not providing data"); break
+        time.sleep(0.002)
+        print(f"[INFO] Scale reading {g:.1f} g")
+
 
 #---------------- Task E -----------------
 # Use the Mazzer tool to lock the Mazzer Scale.
@@ -1453,16 +1531,16 @@ def taskV():
 #taskA()
 #taskB()
 #taskC()
-#taskD()
+taskD()
 #taskE()
 # taskF()
 # taskGH()
 # taskI()
-# taskM() # out of alphabetical order
-# taskN() # out of alphabetical order
 # taskJ()
 # taskK()
 # taskLS('L')
+# taskM() # out of alphabetical order
+# taskN() # out of alphabetical order
 # taskO()
 #taskP() #scale working.
 # taskQ()
