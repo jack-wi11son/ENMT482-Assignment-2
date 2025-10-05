@@ -1464,7 +1464,7 @@ def taskV():
 # taskK()
 # taskLS('L')
 # taskO()
-taskP()
+#taskP() #scale working.
 # taskQ()
 # taskR()
 # taskLS('S')
