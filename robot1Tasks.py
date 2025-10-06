@@ -642,7 +642,7 @@ def taskD():
                     [0, 0, 0, 1]
     ])
     
-    R = rotz(np.deg2rad(0)) * roty(np.deg2rad(220)) * rotx(np.deg2rad(0))
+    R = rotz(np.deg2rad(0)) * roty(np.deg2rad(-120)) * rotx(np.deg2rad(0))
     
     MZL_T_MTT = Mat([
         [R[0,0], R[0,1], R[0,2], 0],
@@ -653,29 +653,41 @@ def taskD():
     
     UR_T_MZL = UR_T_MZ * MZ_T_MZL * MZL_T_MTT * TCP_T_MTT.inv()
 
-    UR_T_APPROACH = Mat(UR_T_MZL) * Trans(0, 0, -30) 
-    UR_T_PUSH = Mat(UR_T_MZL) * Trans(0, 0, 15)
-    tls.mazzer_tool_attach_l_ati()
-    UR5.MoveJ(UR_T_APPROACH); wait(1)
+    UR_T_APPROACH1 = Mat(UR_T_MZL) * Trans(0, 70, -30) 
+    UR_T_APPROACH2 = Mat(UR_T_APPROACH1) * Trans(0, -40, 50)
+    
+    R2 = rotz(np.deg2rad(0)) * roty(np.deg2rad(0)) * rotx(np.deg2rad(10))
+    UR_T_PUSH = UR_T_APPROACH2 *Mat([
+        [R2[0,0], R2[0,1], R2[0,2], 0],
+        [R2[1,0], R2[1,1], R2[1,2], 0],
+        [R2[2,0], R2[2,1], R2[2,2], 0],
+        [0, 0, 0, 1        ]
+    ])
+    # tls.mazzer_tool_attach_l_ati()
+    UR5.MoveJ([-50.494633, -77.718126, -115.633499, -152.951905, -138.504930, -132.208793], True); wait(0.5)
+    UR5.MoveJ([-56.000000, -120.370000, -97.920000, -126.000000, -144.000000, -129.580000], True); wait(0.5)
+    # UR5.MoveL(UR_T_APPROACH); wait(0.5)
     
     
-    scale = define_scale("mazzer")
-    g = scale.read()
-    g = 0
+    # scale = define_scale("mazzer")
+    # g = scale.read()
+    # g = 0
     
-    UR5.MoveL(UR_T_PUSH); 
+    UR5.MoveL(UR_T_APPROACH1); wait(0.5)
+    UR5.MoveL(UR_T_APPROACH2); wait(0.5)
     
-    print(f"[INFO] Scale tared to {g:.1f} g")
-    while True:
-        g = scale.read()
-        if g >= 20.0:
-            UR5.MoveJ(UR_T_APPROACH, True)      # OFF
-            print(f"[INFO] Scale reached {g:.1f} g — Depressed")
-            break
-        if g == -9999.9:
-            print("[ERROR] Scale/broker not providing data"); break
-        time.sleep(0.002)
-        print(f"[INFO] Scale reading {g:.1f} g")
+    UR5.MoveL(UR_T_PUSH); wait(0.5)
+    # print(f"[INFO] Scale tared to {g:.1f} g")
+    # while True:
+    #     g = scale.read()
+    #     if g >= 20.0:
+    #         UR5.MoveJ(UR_T_APPROACH, True)      # OFF
+    #         print(f"[INFO] Scale reached {g:.1f} g — Depressed")
+    #         break
+    #     if g == -9999.9:
+    #         print("[ERROR] Scale/broker not providing data"); break
+    #     time.sleep(0.002)
+    #     print(f"[INFO] Scale reading {g:.1f} g")
 
 
 #---------------- Task E -----------------
