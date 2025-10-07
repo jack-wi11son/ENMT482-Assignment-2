@@ -131,11 +131,11 @@ def wait(t):
 
 #=========================== Data load =======================================
 
-# pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
+pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
 
-filename = r"C:\Code\ENMT482"
+#filename = r"C:\Code\ENMT482"
 #import points
-pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
+#pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
 
 #=========================== Data classes ====================================
 
@@ -1355,6 +1355,7 @@ def taskO():
     UR5.MoveL(UR_T_DOWN, True); wait(1)
 
     UR5.MoveJ([56.645269, -72.135768, 135.836747, -186.159332, -137.398484, -88.343337], True); wait(1)
+    UR5.MoveJ([12.432565, -79.393594, 133.853002, -228.155174, -43.167036, 42.853346], True); wait(1)
 
 #-----------------Task P -----------------
 # Use the Mazzer tool to operate the Rancilio hot water switch until the scale reports
@@ -1606,23 +1607,23 @@ def taskV():
 
 #------------------------------- Run -----------------------------------------
 
-taskA()
-taskB()
-taskC()
-taskD()
-taskE()
-taskF()
-taskGH()
-taskI()
-taskM() # out of alphabetical order
-taskN() # out of alphabetical order
-taskJ()
-taskK()
-taskLS('L')
+# taskA()
+# taskB()
+# taskC()
+# taskD()
+# taskE()
+# taskF()
+# taskGH()
+# taskI()
+# taskM() # out of alphabetical order
+# taskN() # out of alphabetical order
+# taskJ()
+# taskK()
+# taskLS('L')
 taskO()
 taskP() #scale working.
-taskQ()
-taskR()
-taskLS('S')
-taskTU()
-taskV()
+# taskQ()
+# taskR()
+# taskLS('S')
+# taskTU()
+# taskV()
