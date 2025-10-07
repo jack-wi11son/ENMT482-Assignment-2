@@ -1162,7 +1162,7 @@ def taskK():
     PUQCEN_T_RCEN = Mat([
                         [ 0,  0,  -1,  0],
                         [ 0,  1,  0,  0],
-                        [ 1,  0,  0,  -2],
+                        [ 1,  0,  0,  0],
                         [ 0,  0,  0,  1]   
     ])
 
@@ -1490,14 +1490,14 @@ def taskR():
     tls.cup_tool_open_ur5(); wait(0.5)
     UR5.MoveL(UR_T_PAN, True); wait(0.5)
     tls.cup_tool_shut_ur5(); wait(0.5)
-    # UR5.MoveL(UR_T_PAN_LEAVE, True); wait(0.5)
-    # UR5.MoveJ([-72.720000, -104.600000, 136.210000, -31.610000, 16.410000, -220.000000], True); wait(0.5)
-    # UR5.MoveJ([-46.921132, -86.155537, 119.983702, -33.828166, 42.208868, -220.000000], True); wait(0.5)
-    # UR5.MoveJ([-46.921132, -78.987549, 124.856632, -45.869084, 42.208868, -220.000000], True); wait(0.5)
-    # tls.cup_tool_open_ur5(); wait(0.5)
-    # UR5.MoveL([-86.215939, -101.033372, 146.896227, -45.862855, 2.914061, -220.000000], True); wait(0.5)
-    # tls.cup_tool_shut_ur5(); wait(0.5)
-    # tls.cup_tool_detach_l_ati(); wait(0.5)
+    UR5.MoveL(UR_T_PAN_LEAVE, True); wait(0.5)
+    UR5.MoveJ([-72.720000, -104.600000, 136.210000, -31.610000, 16.410000, -220.000000], True); wait(0.5)
+    UR5.MoveJ([-46.921132, -86.155537, 119.983702, -33.828166, 42.208868, -220.000000], True); wait(0.5)
+    UR5.MoveJ([-46.921132, -78.987549, 124.856632, -45.869084, 42.208868, -220.000000], True); wait(0.5)
+    tls.cup_tool_open_ur5(); wait(0.5)
+    UR5.MoveL([-86.215939, -101.033372, 146.896227, -45.862855, 2.914061, -220.000000], True); wait(0.5)
+    tls.cup_tool_shut_ur5(); wait(0.5)
+    tls.cup_tool_detach_l_ati(); wait(0.5)
 
 
 #-----------------Task S -----------------
@@ -1606,23 +1606,23 @@ def taskV():
 
 #------------------------------- Run -----------------------------------------
 
-# taskA()
-# taskB()
-# taskC()
-# taskD()
-# taskE()
-# taskF()
-# taskGH()
-# taskI()
-# taskM() # out of alphabetical order
-# taskN() # out of alphabetical order
-# taskJ()
-# taskK()
-# taskLS('L')
-# taskO()
-# taskP() #scale working.
-# taskQ()
+taskA()
+taskB()
+taskC()
+taskD()
+taskE()
+taskF()
+taskGH()
+taskI()
+taskM() # out of alphabetical order
+taskN() # out of alphabetical order
+taskJ()
+taskK()
+taskLS('L')
+taskO()
+taskP() #scale working.
+taskQ()
 taskR()
-# taskLS('S')
-# taskTU()
-# taskV()
+taskLS('S')
+taskTU()
+taskV()
