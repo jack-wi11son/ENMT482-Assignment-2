@@ -1470,33 +1470,34 @@ def taskR():
     PAN_T_CTS = Mat([
         [0, 0, 1, 0],
         [0, -1, 0, 0],   
-        [1, 0, 0, 80],
+        [1, 0, 0, 75],
         [0, 0, 0, 1]
     ])
 
     PAN_T_CTS_LEAVE = Mat([
         [0, 0, 1, -150],
         [0, -1, 0, 0],   
-        [1, 0, 0, 80],
+        [1, 0, 0, 75],
         [0, 0, 0, 1]
     ])
 
 
     UR_T_PAN = UR_T_RS * RS_T_PAN * PAN_T_CTS * CT_T_CTS.inv() * TCP_T_CT.inv()
     UR_T_PAN_LEAVE = UR_T_RS * RS_T_PAN * PAN_T_CTS_LEAVE * CT_T_CTS.inv() * TCP_T_CT.inv()
+    
 
-  
-    
-    
     UR5.MoveJ(UR_T_PAN_LEAVE, True); wait(0.5)
     tls.cup_tool_open_ur5(); wait(0.5)
     UR5.MoveL(UR_T_PAN, True); wait(0.5)
     tls.cup_tool_shut_ur5(); wait(0.5)
-    UR5.MoveL(UR_T_PAN_LEAVE, True); wait(0.5)
-    UR5.MoveJ([-72.720000, -104.600000, 136.210000, -31.610000, 16.410000, -220.000000], True); wait(0.5)
-    UR5.MoveJ([-72.720000, -95.397394, 142.528147, -47.130753, 16.410000, -220.000000], True); wait(0.5)
-    tls.cup_tool_open_ur5(); wait(0.5)
-    UR5.MoveJ([-86.215939, -101.033372, 146.896227, -45.862855, 2.914061, -220.000000], True); wait(0.5)
+    # UR5.MoveL(UR_T_PAN_LEAVE, True); wait(0.5)
+    # UR5.MoveJ([-72.720000, -104.600000, 136.210000, -31.610000, 16.410000, -220.000000], True); wait(0.5)
+    # UR5.MoveJ([-46.921132, -86.155537, 119.983702, -33.828166, 42.208868, -220.000000], True); wait(0.5)
+    # UR5.MoveJ([-46.921132, -78.987549, 124.856632, -45.869084, 42.208868, -220.000000], True); wait(0.5)
+    # tls.cup_tool_open_ur5(); wait(0.5)
+    # UR5.MoveL([-86.215939, -101.033372, 146.896227, -45.862855, 2.914061, -220.000000], True); wait(0.5)
+    # tls.cup_tool_shut_ur5(); wait(0.5)
+    # tls.cup_tool_detach_l_ati(); wait(0.5)
 
 
 #-----------------Task S -----------------
