@@ -131,11 +131,11 @@ def wait(t):
 
 #=========================== Data load =======================================
 
-pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
+# pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
 
-#filename = r"C:\Code\ENMT482"
-#import points
-#pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
+filename = r"C:\Code\ENMT482"
+# import points
+pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
 
 #=========================== Data classes ====================================
 
@@ -1607,23 +1607,23 @@ def taskV():
 
 #------------------------------- Run -----------------------------------------
 
-# taskA()
-# taskB()
-# taskC()
-# taskD()
-# taskE()
-# taskF()
-# taskGH()
-# taskI()
-# taskM() # out of alphabetical order
-# taskN() # out of alphabetical order
-# taskJ()
-# taskK()
-# taskLS('L')
+taskA()
+taskB()
+taskC()
+taskD()
+taskE()
+taskF()
+taskGH()
+taskI()
+taskM() # out of alphabetical order
+taskN() # out of alphabetical order
+taskJ()
+taskK()
+taskLS('L')
 taskO()
 taskP() #scale working.
-# taskQ()
-# taskR()
-# taskLS('S')
-# taskTU()
-# taskV()
+taskQ()
+taskLS('S')
+taskTU()
+taskV()
+taskR()
