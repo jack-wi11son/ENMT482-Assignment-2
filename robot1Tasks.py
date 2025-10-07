@@ -703,8 +703,6 @@ def taskE():
     """
     Task E: Lock the Mazzer scale
     """
-    tls.mazzer_tool_attach_l_ati()
-    wait(0.5)
     
     MS_T_UNLOCK = Mat([
         [1, 0, 0, ms_lever_r_local.x],
@@ -735,8 +733,6 @@ def taskE():
     UR5.MoveJ([103.294451, -87.084113, 117.029404, -103.955260, -47.687938, -62.938557]); wait(0.5)
     
     tls.mazzer_tool_detach_l_ati(); wait(0.5)
-
-
 
 #-----------------Task F -----------------
 # Remove the Rancilio tool from the Mazzer.
@@ -1081,7 +1077,6 @@ def taskN():
     #UR5.MoveL([-28.739516, -110.615692, 140.783652, -30.167960, 1.397668, -220.000000], True); wait(1)
     tls.cup_tool_shut_ur5(); wait(1)
     tls.cup_tool_detach_l_ati()
-
 
 #-----------------Task J -----------------
 # Open the WDT fixture, remove the Rancilio tool and close the WDT fixture.
@@ -1496,9 +1491,10 @@ def taskR():
   
     tls.cup_tool_open_ur5()
     
-    UR5.MoveL(UR_T_PAN_LEAVE, True); wait(1)
-    # UR5.MoveL(UR_T_PAN, True); wait(1)
+    UR5.MoveJ(UR_T_PAN_LEAVE, True); wait(1)
+    UR5.MoveL(UR_T_PAN, True); wait(1)
     tls.cup_tool_shut_ur5(); wait(1)
+    UR5.MoveL(UR_T_PAN_LEAVE, True); wait(1)
 
 
 #-----------------Task S -----------------
@@ -1608,7 +1604,7 @@ def taskV():
 #------------------------------- Run -----------------------------------------
 
 # taskA()
-taskB()
+# taskB()
 # taskC()
 # taskD()
 # taskE()
@@ -1622,7 +1618,7 @@ taskB()
 # taskLS('L')
 # taskO()
 # taskP() #scale working.
-taskQ()
+# taskQ()
 taskR()
 # taskLS('S')
 # taskTU()
