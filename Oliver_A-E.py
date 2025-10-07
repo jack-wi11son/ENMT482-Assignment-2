@@ -738,8 +738,6 @@ def taskE():
     UR5.MoveL(UR_T_DOWN,    True); wait(0.5)
 
 
-
-
 #-----------------Task F -----------------
 # Remove the Rancilio tool from the Mazzer.
 def taskF():
@@ -1020,7 +1018,7 @@ def taskN():
     ])
 
     CR_T_CTO = Mat([
-        [1, 0, 0, -25],
+        [1, 0, 0, -22],
         [0, 1, 0, 0],   
         [0, 0, 1, 0],
         [0, 0, 0, 1]
@@ -1064,22 +1062,28 @@ def taskN():
         [0, 0, 0, 1]
     ])
 
-    
+    PAN_T_CTS_LEAVE = Mat([
+        [0, 0, 1, -150],
+        [0, -1, 0, 0],   
+        [1, 0, 0, 80],
+        [0, 0, 0, 1]
+    ])
 
 
     UR_T_PAN = UR_T_RS * RS_T_PAN * PAN_T_CTS * CT_T_CTS.inv() * TCP_T_CT.inv()
-   # UR_T_PAN_ = UR_T_RS * RS_T_PAN * PAN_T_CTS * CT_T_CTS.inv() * TCP_T_CT.inv()
+    UR_T_PAN_LEAVE = UR_T_RS * RS_T_PAN * PAN_T_CTS_LEAVE * CT_T_CTS.inv() * TCP_T_CT.inv()
 
     UR5.MoveJ([-28.739516, -110.615692, 140.783652, -30.167960, 1.397668, -220.000000], True); wait(1)
     UR5.MoveJ(UR_T_PAN, True); wait(1)
-    UR5.MoveJ([12.327092, -85.421901, 120.961133, -35.539231, 42.464276, -220.000000], True); wait(1)
+    UR5.MoveL([12.327092, -85.421901, 120.961133, -35.539231, 42.464276, -220.000000], True); wait(1)
     tls.cup_tool_open_ur5()
     if RUNMODE == RUNMODE_SIMULATE:
         RDK.Item("Hide_Cup_Tool_Cup", ITEM_TYPE_PROGRAM).RunCode()
         RDK.Item("Show_Rancilio_Scale_Cup", ITEM_TYPE_PROGRAM).RunCode()
     wait(1)
-    UR5.MoveJ([-28.739516, -110.615692, 140.783652, -30.167960, 1.397668, -220.000000], True); wait(1)
-
+    UR5.MoveL(UR_T_PAN_LEAVE, True); wait(1)
+    #UR5.MoveL([-28.739516, -110.615692, 140.783652, -30.167960, 1.397668, -220.000000], True); wait(1)
+    tls.cup_tool_shut_ur5(); wait(1)
     tls.cup_tool_detach_l_ati()
 
 
@@ -1547,15 +1551,15 @@ def taskV():
 #taskB()
 #taskC()
 #taskD()
-taskE()
+#taskE()
 # taskF()
 # taskGH()
 # taskI()
 # taskJ()
 # taskK()
 # taskLS('L')
-# taskM() # out of alphabetical order
-# taskN() # out of alphabetical order
+taskM() # out of alphabetical order
+taskN() # out of alphabetical order
 # taskO()
 #taskP() #scale working.
 # taskQ()
