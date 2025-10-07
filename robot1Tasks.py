@@ -351,7 +351,6 @@ sin_t = v.z / L
 theta_pc_global = np.arctan2(sin_t, cos_t)
 theta_pc_local = np.arctan2(pc_edge_local.z, pc_edge_local.y)
 theta_pc = theta_pc_global - theta_pc_local
-print(np.rad2deg(theta_pc))
 # FOR ROTATION AROUND X BUT THE EXCEL POINTS ARE COOKED
 UR_T_PC = Mat([
     [1,                 0,                 0, pc_frame_global.x],
@@ -602,6 +601,8 @@ def taskC():
 #---------------- Task E -----------------
 # Use the Mazzer tool to pull the Mazzer dosing lever until the scale reports 20±0.1g of
 # coffee grounds has been deposited in the Rancilio tool
+
+
 def taskD():
     
     # Points
@@ -609,6 +610,7 @@ def taskD():
     mazzerDoseHopperEdge_w  = point(*pointsList.loc[4-1,  ['X','Y','Z']]) #global
     mazzerBeanLidApex_w     = point(*pointsList.loc[5-1,  ['X','Y','Z']]) #global
     mazzerDoseLevel_local   = point(*pointsList.loc[24-1, ['X','Y','Z']]) #local
+    mazzerDoseBarEdge_local = point(*pointsList.loc[52-1, ['X','Y','Z']]) #local
     
     mz_ref_to_lid = mazzerBeanLidApex_w - mazzerDoseHopperApex_w
     bottom = np.hypot(mz_ref_to_lid.x, mz_ref_to_lid.y)
@@ -630,8 +632,8 @@ def taskD():
     UR_T_MZp = Mat([
         [np.cos(theta), -np.sin(theta), 0, mazzerDoseHopperApex_w.x],
         [np.sin(theta),  np.cos(theta), 0, mazzerDoseHopperApex_w.y],
-        [0, 0, 1, mazzerDoseHopperApex_w.z],
-        [0, 0, 0, 1]
+        [0            , 0             , 1, mazzerDoseHopperApex_w.z],
+        [0            , 0             , 0, 1                       ]
     ])
 
     UR_T_MZ = UR_T_MZp * MZ_T_MZp
@@ -642,53 +644,68 @@ def taskD():
                     [0, 0, 0, 1]
     ])
     
-    R = rotz(np.deg2rad(0)) * roty(np.deg2rad(-120)) * rotx(np.deg2rad(0))
+   
     
-    MZL_T_MTT = Mat([
-        [R[0,0], R[0,1], R[0,2], 0],
-        [R[1,0], R[1,1], R[1,2], 0],
-        [R[2,0], R[2,1], R[2,2], 0],
-        [0, 0, 0, 1        ]
-    ])  
-    
-    UR_T_MZL = UR_T_MZ * MZ_T_MZL * MZL_T_MTT * TCP_T_MTT.inv()
-
-    UR_T_APPROACH1 = Mat(UR_T_MZL) * Trans(0, 70, -30) 
-    UR_T_APPROACH2 = Mat(UR_T_APPROACH1) * Trans(0, -40, 50)
-    
-    R2 = rotz(np.deg2rad(0)) * roty(np.deg2rad(0)) * rotx(np.deg2rad(10))
-    UR_T_PUSH = UR_T_APPROACH2 *Mat([
-        [R2[0,0], R2[0,1], R2[0,2], 0],
-        [R2[1,0], R2[1,1], R2[1,2], 0],
-        [R2[2,0], R2[2,1], R2[2,2], 0],
-        [0, 0, 0, 1        ]
+    TCP_T_MT = Mat([
+    [np.cos(theta_tool) , -np.sin(theta_tool)   , 0, 0],
+    [np.sin(theta_tool) ,  np.cos(theta_tool)   , 0, 0],
+    [0                  , 0                     , 1, 0],
+    [0                  , 0                     , 0, 1]
     ])
-    # tls.mazzer_tool_attach_l_ati()
-    UR5.MoveJ([-50.494633, -77.718126, -115.633499, -152.951905, -138.504930, -132.208793], True); wait(0.5)
-    UR5.MoveJ([-56.000000, -120.370000, -97.920000, -126.000000, -144.000000, -129.580000], True); wait(0.5)
-    # UR5.MoveL(UR_T_APPROACH); wait(0.5)
     
+    TCP_T_MTL = TCP_T_MT * Trans(mazzerDoseBarEdge_local.x, mazzerDoseBarEdge_local.y, mazzerDoseBarEdge_local.z)
     
+    R = rotz(np.deg2rad(0)) * roty(np.deg2rad(0)) * rotx(np.deg2rad(200))
+    MZL_T_MTL    = Mat([
+        [R[0,0], R[0,1], R[0,2], -10],
+        [R[1,0], R[1,1], R[1,2], 0],
+        [R[2,0], R[2,1], R[2,2], -20],
+        [0     , 0     , 0     , 1]
+    ]) 
+    
+     
+    UR_T_MZL = UR_T_MZ * MZ_T_MZL * MZL_T_MTL * TCP_T_MTL.inv()
+
+
+    tls.mazzer_tool_attach_l_ati()
+    UR5.MoveJ([110.994395, -67.670384, 133.899014, 118.047194-360, -82.042857, 49.407007], True); wait(0.5)
+    UR5.MoveJ([115.589819, -52.701560, 113.787481, 123.156029-360, -86.625606, 49.749862], True); wait(0.5)
+
+
     # scale = define_scale("mazzer")
     # g = scale.read()
     # g = 0
     
-    UR5.MoveL(UR_T_APPROACH1); wait(0.5)
-    UR5.MoveL(UR_T_APPROACH2); wait(0.5)
+    # UR5.MoveL(UR_T_MZL); wait(0.5)
     
-    UR5.MoveL(UR_T_PUSH); wait(0.5)
+    # # 85 corresponds to linear distance from 60 degree pull
+    # UR_T_Push = UR_T_MZL * Trans(0, 0, -85)
+
+    # UR_T_Half_Push = UR_T_MZL * Trans(0, 0, -42.5)
+
+    # UR5.MoveL(UR_T_Push, True); wait(0.5)      # ON
+    # UR5.MoveL(UR_T_MZL, True); wait(0.5)      # OFF
+    # UR5.MoveL(UR_T_Push, True); wait(0.5)      # ON
+    # UR5.MoveL(UR_T_MZL, True); wait(0.5)      # OFF
+    
     # print(f"[INFO] Scale tared to {g:.1f} g")
     # while True:
     #     g = scale.read()
     #     if g >= 20.0:
-    #         UR5.MoveJ(UR_T_APPROACH, True)      # OFF
+    #         UR5.MoveL(UR_T_MZL, True); wait(0.5)      # OFF
     #         print(f"[INFO] Scale reached {g:.1f} g — Depressed")
     #         break
+    #     else:
+    #         UR5.MoveL(UR_T_Half_Push, True); wait(0.5)      # ON
+    #         UR5.MoveL(UR_T_MZL, True); wait(0.5)      # OFF
     #     if g == -9999.9:
     #         print("[ERROR] Scale/broker not providing data"); break
     #     time.sleep(0.002)
     #     print(f"[INFO] Scale reading {g:.1f} g")
-
+        
+    # UR5.MoveJ([115.589819, -52.701560, 113.787481, 123.156029-360, -86.625606, 49.749862], True); wait(0.5)
+    # UR5.MoveJ([110.994395, -67.670384, 133.899014, 118.047194-360, -82.042857, 49.407007], True); wait(0.5)
+    
 
 #---------------- Task E -----------------
 # Use the Mazzer tool to lock the Mazzer Scale.
