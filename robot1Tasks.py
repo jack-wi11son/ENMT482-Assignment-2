@@ -476,36 +476,29 @@ def taskB():
     R = rotz(np.deg2rad(0)) * roty(np.deg2rad(0)) * rotx(np.deg2rad(-135))
     
     UNLOCK_T_MTT = Mat([
-        [R[0,0], R[0,1], R[0,2], 0],
-        [R[1,0], R[1,1], R[1,2], 0],
-        [R[2,0], R[2,1], R[2,2], 0],
-        [0, 0, 0, 1        ]
-    ])  
-    
-    MS_T_OFFSET = Trans(-80.0, 117.5, 0.0)
+        [1 , 0, 0, 0],
+        [0 , 1, 0, 0],
+        [0 , 0, 1, 0],
+        [0 , 0, 0, 1]
+    ]) * R
 
-    UR_T_UNLOCK   = UR_T_MS * MS_T_UNLOCK * UNLOCK_T_MTT * TCP_T_MTT.inv()
-    UR_T_APPROACH = Mat(UR_T_UNLOCK); UR_T_APPROACH[2,3] += 50
-
-    UR_T_SLIDE = translate_in_target_frame(UR_T_UNLOCK, UR_T_MS, dx=-45, dy=0, dz=0)
-    UR_T_PRESS = translate_in_target_frame(UR_T_SLIDE,  UR_T_MS, dx=0,  dy=0, dz=-20)
-    UR_T_RETRACT = Mat(UR_T_PRESS); UR_T_RETRACT[2,3] += 50
+    UR_T_UNLOCK   = UR_T_MS * MS_T_UNLOCK  * Trans(10, 0, 0) * UNLOCK_T_MTT * TCP_T_MTT.inv()
+    UR_T_SLIDE    = UR_T_MS * MS_T_UNLOCK  * Trans(-25, 0, 0) * UNLOCK_T_MTT * TCP_T_MTT.inv()
+    UR_T_DOWN     = UR_T_MS * MS_T_UNLOCK  * Trans(-25, 0, -12) * UNLOCK_T_MTT * TCP_T_MTT.inv()
     
     UR5.MoveJ([103.294451, -87.084113, 117.029404, -103.955260, -47.687938, -62.938557]); wait(0.5)
 
     UR5.MoveL(UR_T_UNLOCK,   True); wait(0.5)
     UR5.MoveL(UR_T_SLIDE,    True); wait(0.5)
-    UR5.MoveL(UR_T_PRESS,    True); wait(0.5)
-    UR5.MoveL(UR_T_RETRACT,  True); wait(0.5)
-
+    UR5.MoveL(UR_T_DOWN,    True); wait(0.5)
+    
+    #retreat safely
+    UR5.MoveL(UR_T_SLIDE,    True); wait(0.5)
+    UR5.MoveJ([103.294451, -87.084113, 117.029404, -103.955260, -47.687938, -62.938557]); wait(0.5)
 
 #---------------- Task C -----------------
 # Use the Mazzer tool to turn the Mazzer on, wait 15s, and turn the Mazzer off.
 def taskC():
-    # Init & tool
-    tls.mazzer_tool_attach_l_ati()
-    wait(1)
-
     # Points
     mazzerOnButton_mazzer   = point3D(*pointsList.loc[26-1, ['X','Y','Z']])
     mazzerOffButton_mazzer  = point3D(*pointsList.loc[25-1, ['X','Y','Z']])
@@ -602,7 +595,6 @@ def taskC():
 # Use the Mazzer tool to pull the Mazzer dosing lever until the scale reports 20±0.1g of
 # coffee grounds has been deposited in the Rancilio tool
 
-
 def taskD():
     
     # Points
@@ -666,92 +658,84 @@ def taskD():
      
     UR_T_MZL = UR_T_MZ * MZ_T_MZL * MZL_T_MTL * TCP_T_MTL.inv()
 
-
-    tls.mazzer_tool_attach_l_ati()
     UR5.MoveJ([110.994395, -67.670384, 133.899014, 118.047194-360, -82.042857, 49.407007], True); wait(0.5)
     UR5.MoveJ([115.589819, -52.701560, 113.787481, 123.156029-360, -86.625606, 49.749862], True); wait(0.5)
-
-
-    # scale = define_scale("mazzer")
-    # g = scale.read()
-    # g = 0
     
-    # UR5.MoveL(UR_T_MZL); wait(0.5)
+    scale = define_scale("mazzer")
+    g = scale.read()
+    g = 0
+    
+    UR5.MoveL(UR_T_MZL); wait(0.5)
+    
+    pushDistance = -70  # distance to push Mazzer lever down in mm
     
     # # 85 corresponds to linear distance from 60 degree pull
-    # UR_T_Push = UR_T_MZL * Trans(0, 0, -85)
+    UR_T_Push = UR_T_MZL * Trans(0, 0, pushDistance)
 
-    # UR_T_Half_Push = UR_T_MZL * Trans(0, 0, -42.5)
+    UR_T_Half_Push = UR_T_MZL * Trans(0, 0, pushDistance/2)
 
-    # UR5.MoveL(UR_T_Push, True); wait(0.5)      # ON
-    # UR5.MoveL(UR_T_MZL, True); wait(0.5)      # OFF
-    # UR5.MoveL(UR_T_Push, True); wait(0.5)      # ON
-    # UR5.MoveL(UR_T_MZL, True); wait(0.5)      # OFF
+    UR5.MoveL(UR_T_Push, True); wait(0.5)      # ON
+    UR5.MoveL(UR_T_MZL, True); wait(0.5)      # OFF
+    UR5.MoveL(UR_T_Push, True); wait(0.5)      # ON
+    UR5.MoveL(UR_T_MZL, True); wait(0.5)      # OFF
     
-    # print(f"[INFO] Scale tared to {g:.1f} g")
-    # while True:
-    #     g = scale.read()
-    #     if g >= 20.0:
-    #         UR5.MoveL(UR_T_MZL, True); wait(0.5)      # OFF
-    #         print(f"[INFO] Scale reached {g:.1f} g — Depressed")
-    #         break
-    #     else:
-    #         UR5.MoveL(UR_T_Half_Push, True); wait(0.5)      # ON
-    #         UR5.MoveL(UR_T_MZL, True); wait(0.5)      # OFF
-    #     if g == -9999.9:
-    #         print("[ERROR] Scale/broker not providing data"); break
-    #     time.sleep(0.002)
-    #     print(f"[INFO] Scale reading {g:.1f} g")
+    print(f"[INFO] Scale tared to {g:.1f} g")
+    while True:
+        g = scale.read()
+        if g >= 20.0:
+            UR5.MoveL(UR_T_MZL, True); wait(0.5)      # OFF
+            print(f"[INFO] Scale reached {g:.1f} g — Depressed")
+            break
+        else:
+            UR5.MoveL(UR_T_Half_Push, True); wait(0.5)      # ON
+            UR5.MoveL(UR_T_MZL, True); wait(0.5)      # OFF
+        if g == -9999.9:
+            print("[ERROR] Scale/broker not providing data"); break
+        time.sleep(0.002)
+        print(f"[INFO] Scale reading {g:.1f} g")
         
-    # UR5.MoveJ([115.589819, -52.701560, 113.787481, 123.156029-360, -86.625606, 49.749862], True); wait(0.5)
-    # UR5.MoveJ([110.994395, -67.670384, 133.899014, 118.047194-360, -82.042857, 49.407007], True); wait(0.5)
+    UR5.MoveJ([115.589819, -52.701560, 113.787481, 123.156029-360, -86.625606, 49.749862], True); wait(0.5)
+    UR5.MoveJ([110.994395, -67.670384, 133.899014, 118.047194-360, -82.042857, 49.407007], True); wait(0.5)
     
-
 #---------------- Task E -----------------
 # Use the Mazzer tool to lock the Mazzer Scale.
 def taskE():
     """
     Task E: Lock the Mazzer scale
     """
-    # tls.mazzer_tool_attach_l_ati()
-    # wait(1)
-
-
-    R = rotz(np.deg2rad(45)) * roty(np.deg2rad(45)) * rotx(np.deg2rad(180))
+    tls.mazzer_tool_attach_l_ati()
+    wait(0.5)
+    
     MS_T_UNLOCK = Mat([
-        [R[0,0], R[0,1], R[0,2], ms_lever_r_local.x],
-        [R[1,0], R[1,1], R[1,2], ms_lever_r_local.y],
-        [R[2,0], R[2,1], R[2,2], ms_lever_r_local.z],
-        [0,      0,      0,      1]
-    ])
+        [1, 0, 0, ms_lever_r_local.x],
+        [0, 1, 0, ms_lever_r_local.y],
+        [0, 0, 1, ms_lever_r_local.z],
+        [0, 0, 0, 1        ]
+    ])  
+    
+    R = rotz(np.deg2rad(0)) * roty(np.deg2rad(0)) * rotx(np.deg2rad(-135))
+    
+    UNLOCK_T_MTT = Mat([
+        [1 , 0, 0, 0],
+        [0 , 1, 0, 0],
+        [0 , 0, 1, 0],
+        [0 , 0, 0, 1]
+    ]) * R
 
-    MS_T_OFFSET = Trans(-40.0, 117.5, 0.0)
+    UR_T_UNLOCK   = UR_T_MS * MS_T_UNLOCK  * Trans(-20, 0, 0) * UNLOCK_T_MTT * TCP_T_MTT.inv()
+    UR_T_SLIDE    = UR_T_MS * MS_T_UNLOCK  * Trans(10, 0, 0) * UNLOCK_T_MTT * TCP_T_MTT.inv()
+    UR_T_DOWN     = UR_T_MS * MS_T_UNLOCK  * Trans(10, 0, -10) * UNLOCK_T_MTT * TCP_T_MTT.inv()
+    
+    UR5.MoveJ([103.294451, -87.084113, 117.029404, -103.955260, -47.687938, -62.938557]); wait(0.5)
 
-    UR_T_UNLOCK   = UR_T_MS * MS_T_OFFSET * MS_T_UNLOCK * TCP_T_MTT.inv()
-    UR_T_APPROACH = Mat(UR_T_UNLOCK); UR_T_APPROACH[2,3] += 50
+    UR5.MoveL(UR_T_UNLOCK,   True); wait(0.5)
+    UR5.MoveL(UR_T_SLIDE,    True); wait(0.5)
+    UR5.MoveL(UR_T_DOWN,    True); wait(0.5)
+    UR5.MoveL(UR_T_SLIDE,    True); wait(0.5)
+    UR5.MoveJ([103.294451, -87.084113, 117.029404, -103.955260, -47.687938, -62.938557]); wait(0.5)
+    
+    tls.mazzer_tool_detach_l_ati(); wait(0.5)
 
-    SLIDE_BACK   = -45   
-    PRESS_DEPTH  = -10   
-
-    UR5.MoveL(UR_T_APPROACH, True)
-    wait(0.4)
-    UR5.MoveL(UR_T_UNLOCK,   True)
-    wait(0.2)
-
-    # slide back in MS +X/-X 
-    UR_T_SLIDE_BACK = translate_in_target_frame(UR_T_UNLOCK, UR_T_MS, dx=SLIDE_BACK, dy=0, dz=0)
-    UR5.MoveL(UR_T_SLIDE_BACK, True); wait(0.2)
-
-    # shallow press to lock
-    UR_T_PRESS_LOCK = translate_in_target_frame(UR_T_SLIDE_BACK, UR_T_MS, dx=0, dy=0, dz=PRESS_DEPTH)
-    UR5.MoveL(UR_T_PRESS_LOCK, True); wait(0.2)
-
-    # retract up
-    UR_T_RETRACT = Mat(UR_T_PRESS_LOCK); UR_T_RETRACT[2,3] += 50
-    UR5.MoveL(UR_T_RETRACT, True); wait(0.4)
-
-    tls.mazzer_tool_detach_l_ati()
-    wait(1)
 
 
 #-----------------Task F -----------------
@@ -826,7 +810,6 @@ def taskF():
     UR5.MoveL(RECEDE, True)
     wait(1)
 
-
 #-----------------Task G -----------------
 # Open the WDT fixture, and place the Rancilio tool into the WDT fixture.
 def taskGH():
@@ -891,7 +874,6 @@ def taskGH():
         robot_program = RDK.Item("Show_WDT_Shut", ITEM_TYPE_PROGRAM)
         robot_program.RunCode()
 
-
 #-----------------Task I -----------------
 # Use the Mazzer tool to turn the WDT rotor five full revolutions.
 def taskI():
@@ -947,7 +929,6 @@ def taskI():
 
     UR5.MoveJ([157.80, -78.49, 88.38, -99.89, -90.19, -60.00], True)
     wait(1)
-
 
 #-----------------Task M -----------------
 # Use the Mazzer tool to operate the cup dispenser.
@@ -1014,7 +995,6 @@ def taskM():
     UR5.MoveJ([102.590000, -103.920000, 126.690000, -109.770000, -96.950000, -40.430000], True)
     wait(1)
     tls.mazzer_tool_detach_l_ati()
-
 
 #---------------- Task N -----------------
 # Use the cup tool to pick up the dispensed cup, and place it on the Rancilio Scale pan.
@@ -1096,7 +1076,6 @@ def taskN():
 
     tls.cup_tool_detach_l_ati()
 
-
 #-----------------Task J -----------------
 # Open the WDT fixture, remove the Rancilio tool and close the WDT fixture.
 def taskJ():
@@ -1165,7 +1144,6 @@ def taskJ():
         robot_program = RDK.Item("Show_WDT_Shut", ITEM_TYPE_PROGRAM)
         robot_program.RunCode()
 
-
 #-----------------Task K -----------------
 # Place the Rancilio tool into the PUQ fixture, and wait 2 seconds while the machine tamps the coffee grounds.
 def taskK():
@@ -1218,7 +1196,6 @@ def taskK():
     RECEDE = APPROACH
     UR5.MoveL(RECEDE, True)
     wait(1)
-
 
 #-----------------Task L -----------------
 # Remove the Rancilio tool from the PUQ fixture, and insert it into the Rancilio group head.
@@ -1333,31 +1310,6 @@ def taskLS(task):
         UR5.MoveL(APPROACH, True)
         wait(1)
 
-
-# #---------------- Task M -----------------
-# def taskM():
-#     # Reset & attach tool
-#     RDK.Item("Reset_Simulation_L", ITEM_TYPE_PROGRAM).RunCode()
-#     tls.mazzer_tool_attach_l_ati()
-#     wait(1)
-
-#     # Intermediates → Cup actions
-#     UR5.MoveJ([18.21, -104.08, 61.66, -63.57, -90.0, -207.99], True); wait(1)
-#     UR5.MoveJ([-1.4,  -122.08, 133.07,-193.30, -90.0, -207.99], True); wait(1)
-#     UR5.MoveJ([7.226492, -67.173169, 131.934509, -247.104791, -97.617426, -40.2], True); wait(1)
-
-#     UR5.MoveL(UR_T_SHUT, True); wait(1)
-#     UR5.MoveL(UR_T_OPEN, True)
-#     RDK.Item("Show_Cup_Dispenser_Open", ITEM_TYPE_PROGRAM).RunCode(); wait(1)
-
-#     UR5.MoveL(UR_T_SHUT, True)
-#     RDK.Item("Show_Cup_Dispenser_Shut", ITEM_TYPE_PROGRAM).RunCode(); wait(1)
-
-#     # Lift 50 mm in world Z
-#     UR_T_LIFT = Mat(UR_T_SHUT)
-#     UR_T_LIFT[2,3] += 50
-#     UR5.MoveL(UR_T_LIFT, True); wait(1)
-
 #-----------------Task O -----------------
 # Use the Mazzer tool to unlock the Rancilio Scale.
 def taskO():
@@ -1452,7 +1404,6 @@ def taskP():
 #-----------------Task S -----------------
 # Remove the Rancilio tool from the group head.
 # This task is combined with Task L as they both use the Rancilio tool rotations
-
 
 #-----------------Task T -----------------
 # Position the Rancilio tool over the Rancilio Tool Cleaner fixture silicone brush, and
@@ -1554,26 +1505,25 @@ def taskV():
     UR5.MoveJ([-0.000000, -90.000000, -90.000000, -90.000000, 90.000000, 0.000000], True)
     wait(1)
 
-
 #------------------------------- Run -----------------------------------------
 
-#taskA()
-#taskB()
-#taskC()
-taskD()
-#taskE()
+# taskA()
+# taskB()
+# taskC()
+# taskD()
+# taskE()
 # taskF()
-# taskGH()
-# taskI()
-# taskJ()
-# taskK()
-# taskLS('L')
-# taskM() # out of alphabetical order
-# taskN() # out of alphabetical order
-# taskO()
-#taskP() #scale working.
+taskGH()
+taskI()
+taskM() # out of alphabetical order
+taskN() # out of alphabetical order
+taskJ()
+taskK()
+taskLS('L')
+taskO()
+taskP() #scale working.
 # taskQ()
 # taskR()
-# taskLS('S')
-#taskTU()
-#taskV()
+taskLS('S')
+taskTU()
+taskV()
