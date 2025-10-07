@@ -1439,6 +1439,51 @@ def taskP():
         print(f"[INFO] Scale reading {g:.1f} g")
     UR5.MoveJ(UR_T_SWITCH, True); wait(1)
  
+
+#-----------------Task Q -----------------
+def taskQ():
+    #UR5.MoveJ([101.580000, -104.640000, 125.010000, -63.380000, -90.000000, -206.430000], True); wait(1)
+    UR5.MoveJ([83.590000, -100.640000, 122.020000, -63.380000, -90.000000, -206.430000], True); wait(1)
+    UR5.MoveJ([59.240000, -91.720000, 146.130000, -181.310000, -127.450000, -111.450000], True); wait(1)
+
+    rs_frame_world   = point(*pointsList.loc[12-1,  ['X','Y','Z']])   # world
+    rs_level_right_local = point(*pointsList.loc[42-1, ['X','Y','Z']])   # local
+    
+
+    RS_T_LOCK = Mat([
+                    [1 , 0, 0, rs_level_right_local.x],
+                    [0 , 1, 0, rs_level_right_local.y],
+                    [0 , 0, 1, rs_level_right_local.z],
+                    [0 , 0, 0, 1        ]
+    ])
+
+    R_x = rotx(np.deg2rad(30)) 
+    R_y = roty(np.deg2rad(20)) 
+    R_z = rotz(np.deg2rad(20))
+
+    LOCK_T_MTT = Mat([
+                    [1 , 0, 0, 0  ],
+                    [0 , 0, -1, 0  ],
+                    [0 , 1, 0, 0  ],
+                    [0      , 0     , 0     , 1  ]
+    ])
+
+
+    UR_T_LOCK = UR_T_RS * RS_T_LOCK * Trans(-22,0, 0) * R_x * R_y * R_z * LOCK_T_MTT * TCP_T_MTT.inv()
+    UR_T_UNLOCK = UR_T_RS * RS_T_LOCK * Trans(15, 0, 0) * R_x * R_y * R_z * LOCK_T_MTT * TCP_T_MTT.inv()
+    UR_T_DOWN = UR_T_RS * RS_T_LOCK * Trans(15, 0, -11) * R_x * R_y * R_z * LOCK_T_MTT * TCP_T_MTT.inv()
+
+    UR5.MoveL(UR_T_LOCK, True); wait(1)
+    UR5.MoveL(UR_T_UNLOCK, True); wait(1)
+    UR5.MoveL(UR_T_DOWN, True); wait(1)
+
+    UR5.MoveJ([56.645269, -72.135768, 135.836747, -186.159332, -137.398484, -88.343337], True); wait(1)
+
+    tls.mazzer_tool_detach_l_ati()
+    wait(1)
+
+#-----------------Task R -----------------
+
 #-----------------Task S -----------------
 # Remove the Rancilio tool from the group head.
 # This task is combined with Task L as they both use the Rancilio tool rotations
@@ -1558,12 +1603,12 @@ def taskV():
 # taskJ()
 # taskK()
 # taskLS('L')
-taskM() # out of alphabetical order
-taskN() # out of alphabetical order
+#taskM() # out of alphabetical order
+#taskN() # out of alphabetical order
 # taskO()
-#taskP() #scale working.
-# taskQ()
-# taskR()
+taskP() #scale working.
+taskQ()
+#taskR()
 # taskLS('S')
 #taskTU()
 #taskV()
