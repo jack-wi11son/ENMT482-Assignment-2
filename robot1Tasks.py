@@ -86,9 +86,9 @@ from modbus_scale_client import modbus_scale_client
 
 def define_scale(name:str) -> modbus_scale_client:
     if name == "rancilio":
-        return modbus_scale_client.ModbusScaleClient(host="192.168.20.3")
-    elif name == "mazzer":
         return modbus_scale_client.ModbusScaleClient(host="192.168.20.4")
+    elif name == "mazzer":
+        return modbus_scale_client.ModbusScaleClient(host="192.168.20.3")
     raise ValueError("Incorrect IP address given")
 
 #=========================== Small utilities =================================
@@ -410,8 +410,8 @@ def taskA():
 
     #offsets tool to correct position
     RT_T_RT = Mat([
-                    [ 1,  0,  0,  -5],
-                    [ 0,  1,  0,  -4],
+                    [ 1,  0,  0,  -4],
+                    [ 0,  1,  0,  -5],
                     [ 0,  0,  1,  -3],
                     [ 0,  0,  0,  1 ]  
     ])
@@ -480,13 +480,13 @@ def taskB():
         [0 , 1, 0, 0],
         [0 , 0, 1, 0],
         [0 , 0, 0, 1]
-    ]) * R
+    ])
 
-    UR_T_UNLOCK   = UR_T_MS * MS_T_UNLOCK  * Trans(10, 0, 0) * UNLOCK_T_MTT * TCP_T_MTT.inv()
-    UR_T_SLIDE    = UR_T_MS * MS_T_UNLOCK  * Trans(-25, 0, 0) * UNLOCK_T_MTT * TCP_T_MTT.inv()
-    UR_T_DOWN     = UR_T_MS * MS_T_UNLOCK  * Trans(-25, 0, -12) * UNLOCK_T_MTT * TCP_T_MTT.inv()
+    UR_T_UNLOCK   = UR_T_MS * MS_T_UNLOCK  * Trans(10, 0, 0) * UNLOCK_T_MTT * R * TCP_T_MTT.inv()
+    UR_T_SLIDE    = UR_T_MS * MS_T_UNLOCK  * Trans(-25, 0, 0) * UNLOCK_T_MTT * R * TCP_T_MTT.inv()
+    UR_T_DOWN     = UR_T_MS * MS_T_UNLOCK  * Trans(-25, 0, -12) * UNLOCK_T_MTT * R * TCP_T_MTT.inv()
     
-    UR5.MoveJ([103.294451, -87.084113, 117.029404, -103.955260, -47.687938, -62.938557]); wait(0.5)
+    UR5.MoveJ([103.290000, -87.080000, 117.020000, -103.950000, -47.680000, -213.000000]); wait(0.5)
 
     UR5.MoveL(UR_T_UNLOCK,   True); wait(0.5)
     UR5.MoveL(UR_T_SLIDE,    True); wait(0.5)
@@ -494,11 +494,14 @@ def taskB():
     
     #retreat safely
     UR5.MoveL(UR_T_SLIDE,    True); wait(0.5)
-    UR5.MoveJ([103.294451, -87.084113, 117.029404, -103.955260, -47.687938, -62.938557]); wait(0.5)
+    UR5.MoveJ([98.888706, -79.607190, 125.844041, -116.407206, -49.065521, -68.678246]); wait(0.5)
+    # UR5.MoveJ([103.294451, -87.084113, 117.029404, -103.955260, -47.687938, -62.938557]); wait(0.5)
 
 #---------------- Task C -----------------
 # Use the Mazzer tool to turn the Mazzer on, wait 15s, and turn the Mazzer off.
 def taskC():
+    UR5.MoveJ([101.810000, -59.490000, 110.140000, -162.130000, -25.930000, -57.000000]); wait(0.5)
+
     # Points
     mazzerOnButton_mazzer   = point3D(*pointsList.loc[26-1, ['X','Y','Z']])
     mazzerOffButton_mazzer  = point3D(*pointsList.loc[25-1, ['X','Y','Z']])
@@ -571,7 +574,7 @@ def taskC():
     TouchOffButton   = Trans(-2, 0, 9)
 
     UR_T_TCP_ON = UR_T_MZ * MZ_T_PB_ON  * MT_T_PB.inv() * TCP_T_MT.inv() * (T_to_tip * Fixed_Rotation_X * Fixed_Rotation_Y * Fixed_Rotation_Z * T_from_tip) * AvoidLeverOffset
-    UR5.MoveL(UR_T_TCP_ON, True)
+    # UR5.MoveL(UR_T_TCP_ON, True)
 
     UR_T_TCP_ON = UR_T_MZ * MZ_T_PB_ON  * MT_T_PB.inv() * TCP_T_MT.inv() * (T_to_tip * Fixed_Rotation_X * Fixed_Rotation_Y * Fixed_Rotation_Z * T_from_tip) * Offset_ON
     UR5.MoveL(UR_T_TCP_ON, True)
@@ -590,6 +593,8 @@ def taskC():
 
     UR_T_TCP_OFF = UR_T_MZ * MZ_T_PB_OFF * MT_T_PB.inv() * TCP_T_MT.inv() * (T_to_tip * Fixed_Rotation_X * Fixed_Rotation_Y * Fixed_Rotation_Z * T_from_tip) * Offset_OFF
     UR5.MoveL(UR_T_TCP_OFF, True)
+    
+    UR5.MoveJ([101.810000, -59.490000, 110.140000, -162.130000, -25.930000, -57.000000]); wait(0.5)
     
 #---------------- Task E -----------------
 # Use the Mazzer tool to pull the Mazzer dosing lever until the scale reports 20±0.1g of
@@ -658,8 +663,8 @@ def taskD():
      
     UR_T_MZL = UR_T_MZ * MZ_T_MZL * MZL_T_MTL * TCP_T_MTL.inv()
 
-    UR5.MoveJ([110.994395, -67.670384, 133.899014, 118.047194-360, -82.042857, 49.407007], True); wait(0.5)
-    UR5.MoveJ([115.589819, -52.701560, 113.787481, 123.156029-360, -86.625606, 49.749862], True); wait(0.5)
+    UR5.MoveJ([112.150000, -54.120000, 115.700000, -237.330000, -86.180000, 49.710000], True); wait(0.5)
+    # UR5.MoveJ([115.589819, -52.701560, 113.787481, 123.156029-360, -86.625606, 49.749862], True); wait(0.5)
     
     scale = define_scale("mazzer")
     g = scale.read()
@@ -772,10 +777,10 @@ def taskF():
     ])
 
     RT_T_TC = Mat([
-                    [ 1,  0,  0,  -5],
-                    [ 0,  1,  0,  -4],
+                    [ 1,  0,  0,  -4],
+                    [ 0,  1,  0,  -5],
                     [ 0,  0,  1,  -3],
-                    [ 0,  0,  0,  1]   
+                    [ 0,  0,  0,  1 ]  
     ])
 
     # accounts for tool 50 degree offset
@@ -883,7 +888,7 @@ def taskI():
     UR5.MoveJ([157.715668, -72.035275, 42.199973, -60.167045, -89.983676, -120.00], True)
     wait(1)
 
-    UR5.MoveJ([157.80, -78.49, 88.38, -99.89, -90.19, -60.00], True)
+    UR5.MoveJ([158.528734, -79.339260, 88.446552, -99.106803, -90.305739, -120.00], True)
     wait(1)
 
     # WDT frame to the rotor plate point
@@ -923,6 +928,10 @@ def taskI():
         UR5.MoveC(circ_mid, circ_end, True)
         UR5.MoveL(UR_T_TCP, True)
 
+    wait(1)
+    end_reset = Trans(3,10,0) * UR_T_TCP
+    UR5.MoveL(end_reset, True)
+    wait(1)
     UR5.MoveJ([157.80, -78.49, 88.38, -99.89, -90.19, -60.00], True)
     wait(1)
 
@@ -1355,13 +1364,17 @@ def taskO():
     UR5.MoveL(UR_T_DOWN, True); wait(1)
 
     UR5.MoveJ([56.645269, -72.135768, 135.836747, -186.159332, -137.398484, -88.343337], True); wait(1)
-    UR5.MoveJ([19.772083, -94.234665, 148.124175, -233.889510, -50.237628, 50.000000], True); wait(1)
-    UR5.MoveJ([12.432565, -79.393594, 133.853002, -228.155174, -43.167036, 42.853346], True); wait(1)
+    UR5.MoveJ([49.640000, -72.130000, 147.830000, -232.150000, -108.390000, -88.340000], True); wait(1)
+    
 
 #-----------------Task P -----------------
 # Use the Mazzer tool to operate the Rancilio hot water switch until the scale reports
 # 32±0.1g of water has been dispensed in the cup.
 def taskP():
+    UR5.MoveJ([19.772083, -94.234665, 148.124175, -233.889510, -50.237628, 50.000000], True); wait(1)
+    UR5.MoveJ([10.270628, -81.986269, 135.465356, -232.969301, -40.617641, 49.317372], True); wait(1)
+    UR5.MoveJ([17.309517, -76.270967, 127.831214, -231.155735, -47.689632, 49.388324], True); wait(1)
+
     rs_switch_local = point(*pointsList.loc[37-1,  ['X','Y','Z']])
 
     RS_T_SWITCH = Mat([
@@ -1376,39 +1389,43 @@ def taskP():
                     [ 1,  0,  0, 0],
                     [ 0, -1,  0, 0],
                     [ 0,  0,  0, 1],
-])
+    ])
 
     
 
-    UR_T_SWITCH = UR_T_RF * RS_T_SWITCH * SWITCH_T_MTT * TCP_T_MTT.inv()
-    UR_T_SWITCH_PUSH = UR_T_RF * RS_T_SWITCH * Trans(-7, 0, 0) * SWITCH_T_MTT * TCP_T_MTT.inv()
+    UR_T_SWITCH_ON = UR_T_RF * RS_T_SWITCH * SWITCH_T_MTT * TCP_T_MTT.inv()
+    UR_T_SWITCH_PUSH_ON = UR_T_RF * RS_T_SWITCH * Trans(-7, 0, 0) * SWITCH_T_MTT * TCP_T_MTT.inv()
+    UR_T_SWITCH_OFF = UR_T_RF * RS_T_SWITCH * Trans(0,0,-12) * SWITCH_T_MTT * TCP_T_MTT.inv()
+    UR_T_SWITCH_PUSH_OFF = UR_T_RF * RS_T_SWITCH * Trans(-7, 0, -12) * SWITCH_T_MTT * TCP_T_MTT.inv()
 
-    UR5.MoveJ(UR_T_SWITCH, True); wait(1)
+    UR5.MoveJ(UR_T_SWITCH_ON, True); wait(1)
     scale = define_scale("rancilio")
     g = scale.read()
     g = 0
     print(f"[INFO] Scale tared to {g:.1f} g")
-    UR5.MoveJ(UR_T_SWITCH_PUSH, True); wait(1) #on
-    UR5.MoveJ(UR_T_SWITCH, True); wait(1)
+    UR5.MoveL(UR_T_SWITCH_PUSH_ON, True); wait(1) #on
+    UR5.MoveL(UR_T_SWITCH_ON, True); wait(1)
+    UR5.MoveL(UR_T_SWITCH_OFF, True); wait(1)
     while True:
         g = scale.read()
         if g == -9999.9:
             print("[ERROR] Scale/broker not providing data"); break
         if g >= 32.0:
-            UR5.MoveJ(UR_T_SWITCH_PUSH, True)      # OFF
+            UR5.MoveL(UR_T_SWITCH_PUSH_OFF, True)      # OFF
             print(f"[INFO] Scale reached {g:.1f} g — OFF pressed")
             break
         time.sleep(0.002)
         print(f"[INFO] Scale reading {g:.1f} g")
-    UR5.MoveJ(UR_T_SWITCH, True); wait(1)
+    UR5.MoveL(UR_T_SWITCH_OFF, True); wait(1)
+
+    UR5.MoveJ([13.430525, -89.642548, 144.154300, -234.049205, -43.737082, 49.355533], True); wait(1)
  
  #
 
 #-----------------Task Q -----------------
 # Use the Mazzer tool to lock the Rancilio Scale.
 def taskQ():
-    #UR5.MoveJ([101.580000, -104.640000, 125.010000, -63.380000, -90.000000, -206.430000], True); wait(1)
-    UR5.MoveJ([83.590000, -100.640000, 122.020000, -63.380000, -90.000000, -206.430000], True); wait(1)
+
     UR5.MoveJ([59.240000, -91.720000, 146.130000, -181.310000, -127.450000, -111.450000], True); wait(1)
 
     rs_frame_world   = point(*pointsList.loc[12-1,  ['X','Y','Z']])   # world
@@ -1443,6 +1460,8 @@ def taskQ():
     UR5.MoveL(UR_T_DOWN, True); wait(1)
 
     UR5.MoveJ([56.645269, -72.135768, 135.836747, -186.159332, -137.398484, -88.343337], True); wait(1)
+    UR5.MoveJ([73.640000, -72.130000, 146.830000, -238.150000, -137.390000, -88.340000], True); wait(1)
+    UR5.MoveJ([102.590000, -103.920000, 126.690000, -109.770000, -96.950000, -40.430000], True); wait(1)
 
     tls.mazzer_tool_detach_l_ati()
     wait(1)
@@ -1485,20 +1504,25 @@ def taskR():
 
 
     UR_T_PAN = UR_T_RS * RS_T_PAN * PAN_T_CTS * CT_T_CTS.inv() * TCP_T_CT.inv()
-    UR_T_PAN_LEAVE = UR_T_RS * RS_T_PAN * PAN_T_CTS_LEAVE * CT_T_CTS.inv() * TCP_T_CT.inv()
+    LIFT = UR_T_RS * RS_T_PAN * PAN_T_CTS * Trans(10,0,0) * CT_T_CTS.inv() * TCP_T_CT.inv()
+    UR_T_PAN_LEAVE = UR_T_RS * RS_T_PAN * PAN_T_CTS_LEAVE * Trans(10,0,0) * CT_T_CTS.inv() * TCP_T_CT.inv()
     
 
     UR5.MoveJ(UR_T_PAN_LEAVE, True); wait(0.5)
     tls.cup_tool_open_ur5(); wait(0.5)
     UR5.MoveL(UR_T_PAN, True); wait(0.5)
     tls.cup_tool_shut_ur5(); wait(0.5)
+    UR5.MoveL(LIFT, True); wait(0.5)
     UR5.MoveL(UR_T_PAN_LEAVE, True); wait(0.5)
-    UR5.MoveJ([-72.720000, -104.600000, 136.210000, -31.610000, 16.410000, -220.000000], True); wait(0.5)
-    UR5.MoveJ([-46.921132, -86.155537, 119.983702, -33.828166, 42.208868, -220.000000], True); wait(0.5)
-    UR5.MoveJ([-46.921132, -78.987549, 124.856632, -45.869084, 42.208868, -220.000000], True); wait(0.5)
+    UR5.MoveJ([25.374648, -99.578830, 131.895649, -32.582202, 135.501399, -220.374762], True); wait(0.5)
+    UR5.MoveJ([-11.879317, -77.260195, 119.788723, -42.648703, 115.245840, -220.285868], True); wait(0.5)
+    UR5.MoveJ([-11.880448, -75.426698, 120.748909, -45.441303, 115.228971, -220.284042], True); wait(0.5)
     tls.cup_tool_open_ur5(); wait(0.5)
-    UR5.MoveL([-86.215939, -101.033372, 146.896227, -45.862855, 2.914061, -220.000000], True); wait(0.5)
+    UR5.MoveL([3.277943, -87.990803, 136.173591, -48.386893, 130.323602, -220.323163], True); wait(0.5)
     tls.cup_tool_shut_ur5(); wait(0.5)
+    UR5.MoveJ([34.760620, -110.736455, 146.650013, -36.715921, 161.824914, -220.853287], True); wait(0.5)
+    UR5.MoveJ([34.693116, -108.024412, 67.731473, 39.394032, 72.383944, -220.495582], True); wait(0.5)
+    UR5.MoveJ([49.020000, -125.630000, 72.010000, 44.580000, 58.700000, -220.210000], True); wait(0.5)
     tls.cup_tool_detach_l_ati(); wait(0.5)
     UR5.MoveJ([180.000000, -90.000000, 90.000000, -90.000000, -90.000000, -90.000000], True); wait(0.5)
 
@@ -1619,10 +1643,10 @@ def taskV():
 # taskJ()
 # taskK()
 # taskLS('L')
-taskO()
+# taskO()
 taskP() #scale working.
 taskQ()
-# taskLS('S')
-# taskTU()
-# taskV()
-# taskR()
+taskLS('S')
+taskTU()
+taskV()
+taskR()
