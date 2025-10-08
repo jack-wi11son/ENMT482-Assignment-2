@@ -131,11 +131,11 @@ def wait(t):
 
 #=========================== Data load =======================================
 
-# pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
+pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
 
 filename = r"C:\Code\ENMT482"
 # import points
-pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
+#pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
 
 #=========================== Data classes ====================================
 
@@ -1355,6 +1355,7 @@ def taskO():
     UR5.MoveL(UR_T_DOWN, True); wait(1)
 
     UR5.MoveJ([56.645269, -72.135768, 135.836747, -186.159332, -137.398484, -88.343337], True); wait(1)
+    UR5.MoveJ([19.772083, -94.234665, 148.124175, -233.889510, -50.237628, 50.000000], True); wait(1)
     UR5.MoveJ([12.432565, -79.393594, 133.853002, -228.155174, -43.167036, 42.853346], True); wait(1)
 
 #-----------------Task P -----------------
@@ -1499,6 +1500,7 @@ def taskR():
     UR5.MoveL([-86.215939, -101.033372, 146.896227, -45.862855, 2.914061, -220.000000], True); wait(0.5)
     tls.cup_tool_shut_ur5(); wait(0.5)
     tls.cup_tool_detach_l_ati(); wait(0.5)
+    UR5.MoveJ([180.000000, -90.000000, 90.000000, -90.000000, -90.000000, -90.000000], True); wait(0.5)
 
 
 #-----------------Task S -----------------
@@ -1601,29 +1603,26 @@ def taskV():
 
     tls.rancilio_tool_detach_r_ati()
     
-    # Home
-    UR5.MoveJ([-0.000000, -90.000000, -90.000000, -90.000000, 90.000000, 0.000000], True)
-    wait(1)
 
 #------------------------------- Run -----------------------------------------
 
-taskA()
-taskB()
-taskC()
-taskD()
-taskE()
-taskF()
-taskGH()
-taskI()
-taskM() # out of alphabetical order
-taskN() # out of alphabetical order
-taskJ()
-taskK()
-taskLS('L')
+# taskA()
+# taskB()
+# taskC()
+# taskD()
+# taskE()
+# taskF()
+# taskGH()
+# taskI()
+# taskM() # out of alphabetical order
+# taskN() # out of alphabetical order
+# taskJ()
+# taskK()
+# taskLS('L')
 taskO()
 taskP() #scale working.
 taskQ()
-taskLS('S')
-taskTU()
-taskV()
-taskR()
+# taskLS('S')
+# taskTU()
+# taskV()
+# taskR()
