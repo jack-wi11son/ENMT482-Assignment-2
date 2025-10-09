@@ -131,11 +131,11 @@ def wait(t):
 
 #=========================== Data load =======================================
 
-pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
+# pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
 
 filename = r"C:\Code\ENMT482"
 # import points
-#pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
+pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
 
 #=========================== Data classes ====================================
 
@@ -663,44 +663,69 @@ def taskD():
      
     UR_T_MZL = UR_T_MZ * MZ_T_MZL * MZL_T_MTL * TCP_T_MTL.inv()
 
-    UR5.MoveJ([112.150000, -54.120000, 115.700000, -237.330000, -86.180000, 49.710000], True); wait(0.5)
-    # UR5.MoveJ([115.589819, -52.701560, 113.787481, 123.156029-360, -86.625606, 49.749862], True); wait(0.5)
+    # UR5.MoveJ([112.150000, -54.120000, 115.700000, -237.330000, -86.180000, 49.710000], True); wait(0.5)
+    UR5.MoveJ([112.150000, -73.052784, -253.164891+360, -29.532325, 86.180000, -130.290000], True); wait(0.5)
     
     scale = define_scale("mazzer")
     g = scale.read()
     g = 0
     
     UR5.MoveL(UR_T_MZL); wait(0.5)
-    
-    pushDistance = -70  # distance to push Mazzer lever down in mm
-    
+
+    pushDistanceZ = -85  # distance to push Mazzer lever in mm
+    maxY = -10      # max Y offset when pushing Mazzer lever
+
     # # 85 corresponds to linear distance from 60 degree pull
-    UR_T_Push = UR_T_MZL * Trans(0, 0, pushDistance)
+    
 
-    UR_T_Half_Push = UR_T_MZL * Trans(0, 0, pushDistance/2)
 
-    UR5.MoveL(UR_T_Push, True); wait(0.5)      # ON
-    UR5.MoveL(UR_T_MZL, True); wait(0.5)      # OFF
-    UR5.MoveL(UR_T_Push, True); wait(0.5)      # ON
-    UR5.MoveL(UR_T_MZL, True); wait(0.5)      # OFF
+    UR_T_Quater_Push = MS_slide_back = translate_in_target_frame(UR_T_MZL, UR_T_MZL* TCP_T_MT.inv(), dx=0, dy=maxY/2, dz=pushDistanceZ/4)
+    UR_T_Half_Push = translate_in_target_frame(UR_T_MZL, UR_T_MZL* TCP_T_MT.inv(), dx=0, dy=maxY, dz=pushDistanceZ/2)
+    UR_T_3Quater_Push =translate_in_target_frame(UR_T_MZL, UR_T_MZL* TCP_T_MT.inv(), dx=0, dy=maxY/2, dz=pushDistanceZ*3/4)
+    UR_T_Push = translate_in_target_frame(UR_T_MZL, UR_T_MZL* TCP_T_MT.inv(), dx=0, dy=0, dz=pushDistanceZ)
+
+    for i in range(3):
+        UR5.MoveL(UR_T_Quater_Push, True);    
+        UR5.MoveL(UR_T_Half_Push, True);     
+        UR5.MoveL(UR_T_3Quater_Push, True);     
+        UR5.MoveL(UR_T_Push, True);   #on
+        UR5.MoveL(UR_T_3Quater_Push, True);     
+        UR5.MoveL(UR_T_Half_Push, True);      # OFF
+        UR5.MoveL(UR_T_Quater_Push, True);     
+        UR5.MoveL(UR_T_MZL); 
+        
+    UR5.MoveL(UR_T_Quater_Push, True);    
+    UR5.MoveL(UR_T_Half_Push, True);     
+    UR5.MoveL(UR_T_3Quater_Push, True);     
+    UR5.MoveL(UR_T_Push, True);             #on
+    
+    UR5.MoveL(UR_T_3Quater_Push, True); wait(0.5)
+    UR5.MoveL(UR_T_Half_Push, True); wait(0.5)      # OFF
+    
+    UR5.MoveL(UR_T_3Quater_Push, True); wait(0.5)     
+    UR5.MoveL(UR_T_Push, True); wait(0.5)  #on
+
     
     print(f"[INFO] Scale tared to {g:.1f} g")
     while True:
         g = scale.read()
         if g >= 20.0:
-            UR5.MoveL(UR_T_MZL, True); wait(0.5)      # OFF
+            UR5.MoveL(UR_T_Quater_Push, True); wait(0.5)   
+            UR5.MoveL(UR_T_MZL); wait(0.5)
             print(f"[INFO] Scale reached {g:.1f} g — Depressed")
             break
         else:
-            UR5.MoveL(UR_T_Half_Push, True); wait(0.5)      # ON
-            UR5.MoveL(UR_T_MZL, True); wait(0.5)      # OFF
+            UR5.MoveL(UR_T_3Quater_Push, True); wait(0.5)     
+            UR5.MoveL(UR_T_Push, True); wait(0.5)  #on
         if g == -9999.9:
             print("[ERROR] Scale/broker not providing data"); break
         time.sleep(0.002)
+        UR5.MoveL(UR_T_3Quater_Push, True); wait(0.5)
+        UR5.MoveL(UR_T_Half_Push, True); wait(0.5)
         print(f"[INFO] Scale reading {g:.1f} g")
         
-    UR5.MoveJ([115.589819, -52.701560, 113.787481, 123.156029-360, -86.625606, 49.749862], True); wait(0.5)
-    UR5.MoveJ([110.994395, -67.670384, 133.899014, 118.047194-360, -82.042857, 49.407007], True); wait(0.5)
+    UR5.MoveJ([115.589819, -71.362810, 105.289022, -29.684262, 86.625606, -130.250138], True); wait(0.5)
+    UR5.MoveJ([110.994395, -90.344578, 121.299793, -26.679391, 82.042857, -130.592993], True); wait(0.5)
     
 #---------------- Task E -----------------
 # Use the Mazzer tool to lock the Mazzer Scale.
@@ -1633,7 +1658,7 @@ def taskV():
 # taskA()
 # taskB()
 # taskC()
-# taskD()
+taskD()
 # taskE()
 # taskF()
 # taskGH()
@@ -1644,9 +1669,9 @@ def taskV():
 # taskK()
 # taskLS('L')
 # taskO()
-taskP() #scale working.
-taskQ()
-taskLS('S')
-taskTU()
-taskV()
-taskR()
+# taskP() #scale working.
+# taskQ()
+# taskLS('S')
+# taskTU()
+# taskV()
+# taskR()
