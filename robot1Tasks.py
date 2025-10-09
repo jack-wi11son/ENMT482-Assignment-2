@@ -679,23 +679,14 @@ def taskD():
     
 
 
-    UR_T_Quater_Push = MS_slide_back = translate_in_target_frame(UR_T_MZL, UR_T_MZL* TCP_T_MT.inv(), dx=0, dy=maxY/2, dz=pushDistanceZ/4)
+    UR_T_Quater_Push = translate_in_target_frame(UR_T_MZL, UR_T_MZL* TCP_T_MT.inv(), dx=0, dy=maxY/2, dz=pushDistanceZ/4)
     UR_T_Half_Push = translate_in_target_frame(UR_T_MZL, UR_T_MZL* TCP_T_MT.inv(), dx=0, dy=maxY, dz=pushDistanceZ/2)
     UR_T_3Quater_Push =translate_in_target_frame(UR_T_MZL, UR_T_MZL* TCP_T_MT.inv(), dx=0, dy=maxY/2, dz=pushDistanceZ*3/4)
     UR_T_Push = translate_in_target_frame(UR_T_MZL, UR_T_MZL* TCP_T_MT.inv(), dx=0, dy=0, dz=pushDistanceZ)
-
-    for i in range(3):
-        UR5.MoveL(UR_T_Quater_Push, True);    
-        UR5.MoveL(UR_T_Half_Push, True);     
-        UR5.MoveL(UR_T_3Quater_Push, True);     
-        UR5.MoveL(UR_T_Push, True);   #on
-        UR5.MoveL(UR_T_3Quater_Push, True);     
-        UR5.MoveL(UR_T_Half_Push, True);      # OFF
-        UR5.MoveL(UR_T_Quater_Push, True);     
-        UR5.MoveL(UR_T_MZL); 
         
     UR5.MoveL(UR_T_Quater_Push, True);    
-    UR5.MoveL(UR_T_Half_Push, True);     
+    UR5.MoveL(UR_T_Half_Push, True); 
+        
     UR5.MoveL(UR_T_3Quater_Push, True);     
     UR5.MoveL(UR_T_Push, True);             #on
     
