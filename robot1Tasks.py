@@ -584,6 +584,8 @@ def taskC():
 
     UR_T_TCP_ON = UR_T_MZ * MZ_T_PB_ON  * MT_T_PB.inv() * TCP_T_MT.inv() * (T_to_tip * Fixed_Rotation_X * Fixed_Rotation_Y * Fixed_Rotation_Z * T_from_tip) * Offset_ON
     UR5.MoveL(UR_T_TCP_ON, True)
+    
+    sleep(15) # Mazzer running time
 
     UR_T_TCP_OFF = UR_T_MZ * MZ_T_PB_OFF * MT_T_PB.inv() * TCP_T_MT.inv() * (T_to_tip * Fixed_Rotation_X * Fixed_Rotation_Y * Fixed_Rotation_Z * T_from_tip) * Offset_OFF
     UR5.MoveL(UR_T_TCP_OFF, True)
@@ -663,7 +665,7 @@ def taskD():
      
     UR_T_MZL = UR_T_MZ * MZ_T_MZL * MZL_T_MTL * TCP_T_MTL.inv()
 
-    # UR5.MoveJ([112.150000, -54.120000, 115.700000, -237.330000, -86.180000, 49.710000], True); wait(0.5)
+    UR5.MoveJ([86.311688, -89.014972, 124.883124, -113.932405, -24.575611, -93.717614], True); wait(0.5)
     UR5.MoveJ([112.150000, -73.052784, -253.164891+360, -29.532325, 86.180000, -130.290000], True); wait(0.5)
     
     scale = define_scale("mazzer")
@@ -1648,7 +1650,7 @@ def taskV():
 
 # taskA()
 # taskB()
-# taskC()
+taskC()
 taskD()
 # taskE()
 # taskF()
