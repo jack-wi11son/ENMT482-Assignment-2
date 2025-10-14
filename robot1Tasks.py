@@ -133,7 +133,7 @@ def wait(t):
 
 # pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
 
-filename = r"C:\Code\ENMT482"
+filename = r"E:"
 # import points
 pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
 
@@ -416,7 +416,7 @@ def taskA():
                     [ 0,  0,  0,  1 ]  
     ])
 
-    UR_T_TCP = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * TCP_T_RT.inv()
+    UR_T_TCP = Trans(-1.36, -1.4, 0.4) * UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * TCP_T_RT.inv()
 
     UR5.MoveJ([93.92, -100.97, 123.30, -62.33, -19.99, -220], True);wait(0.5)
 
@@ -719,6 +719,7 @@ def taskD():
         
     UR5.MoveJ([115.589819, -71.362810, 105.289022, -29.684262, 86.625606, -130.250138], True); wait(0.5)
     UR5.MoveJ([110.994395, -90.344578, 121.299793, -26.679391, 82.042857, -130.592993], True); wait(0.5)
+    UR5.MoveJ([88.730000, -88.960000, 119.490000, -59.370000, 27.150000, -101.960000], True); wait(0.5)
     
 #---------------- Task E -----------------
 # Use the Mazzer tool to lock the Mazzer Scale.
@@ -754,6 +755,7 @@ def taskE():
     UR5.MoveL(UR_T_DOWN,    True); wait(0.5)
     UR5.MoveL(UR_T_SLIDE,    True); wait(0.5)
     UR5.MoveJ([103.294451, -87.084113, 117.029404, -103.955260, -47.687938, -62.938557]); wait(0.5)
+    UR5.MoveJ([118.331767, -100.128395, 108.063447, -99.094501, -90.285223, -206.941690]); wait(0.5)
     
     tls.mazzer_tool_detach_l_ati(); wait(0.5)
 
@@ -795,9 +797,9 @@ def taskF():
     ])
 
     RT_T_TC = Mat([
-                    [ 1,  0,  0,  -4],
-                    [ 0,  1,  0,  -5],
-                    [ 0,  0,  1,  -3],
+                    [ 1,  0,  0,  -4.5],
+                    [ 0,  1,  0,  0],
+                    [ 0,  0,  1,  -2.5],
                     [ 0,  0,  0,  1 ]  
     ])
 
@@ -825,6 +827,9 @@ def taskF():
         RDK.Item("Rancilio_Tool_(UR5)", ITEM_TYPE_TOOL).setVisible(True, False)
 
     # Lift up
+    LIFT = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_TC * Trans(20,0,0) * TC_T_TCP
+    UR5.MoveL(LIFT, True)
+    wait(1)
     RECEDE = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_TC * Trans(20,0,-50) * TC_T_TCP
     UR5.MoveL(RECEDE, True)
     wait(1)
@@ -1188,8 +1193,8 @@ def taskK():
 
     PUQCEN_T_RCEN = Mat([
                         [ 0,  0,  -1,  0],
-                        [ 0,  1,  0,  0],
-                        [ 1,  0,  0,  0],
+                        [ 0,  1,  0,  -1],
+                        [ 1,  0,  0,  1],
                         [ 0,  0,  0,  1]   
     ])
 
@@ -1265,16 +1270,21 @@ def taskLS(task):
                     [0, 0, 0, 1]
     ])
 
-    APPROACH = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(-45)) * Trans(100,0,-20) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    # ADJUST IN COFFEE MACHINE FRAME, z is up, x is towards robot, y is to the right
+    dx = -3 # -3 = 3mm toward coffee machine
+    dy = -2 # -2 = 2mm to the left
+    dz = 0
 
-    MOVE_IN = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(-45)) * Trans(0,0,-20) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    APPROACH = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(-43)) * Trans(100,0,-20) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
 
-    MOVE_UP = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(-45)) * Trans(0,0,0) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    MOVE_IN = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(-43)) * Trans(dx,dy,dz-20) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
 
-    END_ANGLE = -10
-    ROTATE_HALF = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad((-45+END_ANGLE)/2)) * Trans(0,0,0) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
-    ROTATE_IN = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(END_ANGLE)) * Trans(0,0,0) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
-
+    MOVE_UP = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(-43)) * Trans(dx,dy,dz) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+                                                            #THIS ^^^ TRANS in coffee machine frame, z is up, x is towards robot, y is to the right
+    END_ANGLE = -15                                                            # This trans also would need changed
+    ROTATE_HALF = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad((-45+END_ANGLE)/2)) * Trans(dx,dy,dz) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    ROTATE_IN = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(END_ANGLE)) * Trans(dx,dy,dz) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+                                                                # AND THIS ^^^ ONE TOO
     RECEDE = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(END_ANGLE)) * Trans(50,0,0) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
 
     if task == 'L':
@@ -1283,22 +1293,22 @@ def taskLS(task):
         UR5.MoveJ([-140.410000, -79.470000, -154.950000, -122.980000, -111.350000, -219.060000], True)
         wait(1)
         UR5.MoveJ([-101.427954, -85.311136, -147.190228, -113.660092, -50.987148, -233.233272], True)
-        wait(1)
+        wait(2)
         
         UR5.MoveL(APPROACH, True)
-        wait(1)
+        sleep(2)
 
         
         UR5.MoveL(MOVE_IN, True)
-        wait(1)
+        sleep(2)
 
         
         UR5.MoveL(MOVE_UP, True)
-        wait(1)
+        sleep(2)
 
 
         UR5.MoveC(ROTATE_HALF, ROTATE_IN, True)
-        wait(1)
+        sleep(2)
 
         tls.student_tool_detach()
         sleep(2) # wait for tool attach DO NOT CHANGE TO WAIT!!!!!!!!!!!
@@ -1319,7 +1329,7 @@ def taskLS(task):
         
 
         UR5.MoveJ(RECEDE, True)
-        wait(1)
+        sleep(1)
 
         UR5.MoveL(ROTATE_IN, True)
         sleep(1)
@@ -1331,10 +1341,10 @@ def taskLS(task):
         sleep(3) # wait for tool attach DO NOT CHANGE TO WAIT!!!!!!!!!!!
 
         UR5.MoveC(ROTATE_HALF, MOVE_UP, True)
-        wait(1)
+        sleep(1)
 
         UR5.MoveL(MOVE_IN, True)
-        wait(1)
+        sleep(1)
 
         UR5.MoveL(APPROACH, True)
         wait(1)
@@ -1509,7 +1519,7 @@ def taskR():
     PAN_T_CTS = Mat([
         [0, 0, 1, 0],
         [0, -1, 0, 0],   
-        [1, 0, 0, 75],
+        [1, 0, 0, 75], # maybe need to be 72 to make lower before pickup
         [0, 0, 0, 1]
     ])
 
@@ -1554,6 +1564,8 @@ def taskR():
 # actuate for 5s.
 def taskTU():
 
+    UR5.MoveJ([-79.559553, -91.440692, -135.362355, -110.990637, -7.025162, -242.095521], True)
+    wait(1)
     UR5.MoveJ([-76.079301, -83.297595, -125.585667, -142.556536, -11.314769, -223.896431], True)
     wait(1)
     UR5.MoveJ([-98.389316, -88.990429, -119.931453, -149.831556, -98.539191, -215.624382], True)
@@ -1599,16 +1611,19 @@ def taskTU():
                     [0, 0, 0, 1]
     ])
 
-    APPROACH = UR_T_PC * PC_T_SILICONE * Rot_X * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    dx = 2 # 2 = 2mm to the left
+    dy = -5 # -5 = 5mm away from robot
+
+    APPROACH = UR_T_PC * PC_T_SILICONE * Rot_X * Trans(dx, dy, 0) * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
     UR5.MoveJ(APPROACH, True)
     wait(1)
 
-    # Inside depth of basket is approx 22mm, add 3mm for pushing the brush down
-    CLEAN = UR_T_PC * PC_T_SILICONE * Rot_X * Trans(0,0, -22-3) * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    # Inside depth of basket is approx 22mm, add 4mm for pushing the brush down
+    CLEAN = UR_T_PC * PC_T_SILICONE * Rot_X * Trans(dx, dy, -22-5) * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
     UR5.MoveL(CLEAN, True)
     sleep(5)  # wait for cleaning DO NOT CHANGE TO WAIT!!!!!!!!!!!
 
-    RECEDE = UR_T_PC * PC_T_SILICONE * Rot_X * Trans(0,0, 30) * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    RECEDE = UR_T_PC * PC_T_SILICONE * Rot_X * Trans(dx, dy, 30) * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
     UR5.MoveL(RECEDE, True)
     wait(1)
 
@@ -1619,20 +1634,20 @@ def taskTU():
                     [ 0,  0,  0,  1]   
     ])
 
-    APPROACH = UR_T_PC * PC_T_BRISTLE * Rot_X * Trans(0,0, 30) * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    APPROACH = UR_T_PC * PC_T_BRISTLE * Rot_X * Trans(dx, dy, 30) * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
     UR5.MoveJ(APPROACH, True)
     wait(1)
 
-    APPROACH = UR_T_PC * PC_T_BRISTLE * Rot_X * Trans(0,0, 0) * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    APPROACH = UR_T_PC * PC_T_BRISTLE * Rot_X * Trans(dx, dy, 0) * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
     UR5.MoveJ(APPROACH, True)
     wait(1)
 
     # Inside depth of basket is approx 22mm, add 3mm for pushing the brush down
-    CLEAN = UR_T_PC * PC_T_BRISTLE * Rot_X * Trans(0,0, -22-3) * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    CLEAN = UR_T_PC * PC_T_BRISTLE * Rot_X * Trans(dx, dy, -22-6) * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
     UR5.MoveL(CLEAN, True)
     sleep(5)  # wait for cleaning DO NOT CHANGE TO WAIT!!!!!!!!!!!
 
-    RECEDE = UR_T_PC * PC_T_BRISTLE * Rot_X * Trans(0,0, 30) * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    RECEDE = UR_T_PC * PC_T_BRISTLE * Rot_X * Trans(dx, dy, 30) * SILICONE_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
     UR5.MoveL(RECEDE, True)
     wait(1)
 
@@ -1650,8 +1665,8 @@ def taskV():
 
 # taskA()
 # taskB()
-taskC()
-taskD()
+# taskC()
+# taskD()
 # taskE()
 # taskF()
 # taskGH()
@@ -1659,12 +1674,12 @@ taskD()
 # taskM() # out of alphabetical order
 # taskN() # out of alphabetical order
 # taskJ()
-# taskK()
-# taskLS('L')
-# taskO()
-# taskP() #scale working.
-# taskQ()
-# taskLS('S')
-# taskTU()
-# taskV()
-# taskR()
+taskK()
+taskLS('L')
+taskO()
+taskP() #scale working.
+taskQ()
+taskLS('S')
+taskTU()
+taskV()
+taskR()
