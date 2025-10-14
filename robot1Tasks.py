@@ -133,7 +133,7 @@ def wait(t):
 
 # pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
 
-filename = r"E:"
+filename = r"D:"
 # import points
 pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
 
@@ -674,7 +674,7 @@ def taskD():
     
     UR5.MoveL(UR_T_MZL); wait(0.5)
 
-    pushDistanceZ = -85  # distance to push Mazzer lever in mm
+    pushDistanceZ = -100  # distance to push Mazzer lever in mm
     maxY = -10      # max Y offset when pushing Mazzer lever
 
     # # 85 corresponds to linear distance from 60 degree pull
@@ -1271,15 +1271,15 @@ def taskLS(task):
     ])
 
     # ADJUST IN COFFEE MACHINE FRAME, z is up, x is towards robot, y is to the right
-    dx = -3 # -3 = 3mm toward coffee machine
-    dy = -2 # -2 = 2mm to the left
+    dx = -1 # -3 = 3mm toward coffee machine
+    dy = -2.4 # -2 = 2mm to the left
     dz = 0
 
-    APPROACH = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(-43)) * Trans(100,0,-20) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    APPROACH = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(-44)) * Trans(100,0,-20) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
 
-    MOVE_IN = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(-43)) * Trans(dx,dy,dz-20) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    MOVE_IN = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(-44)) * Trans(dx,dy,dz-20) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
 
-    MOVE_UP = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(-43)) * Trans(dx,dy,dz) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
+    MOVE_UP = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad(-44)) * Trans(dx,dy,dz) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
                                                             #THIS ^^^ TRANS in coffee machine frame, z is up, x is towards robot, y is to the right
     END_ANGLE = -15                                                            # This trans also would need changed
     ROTATE_HALF = UR_T_RF * RF_T_GROUP * RotZ(np.deg2rad((-45+END_ANGLE)/2)) * Trans(dx,dy,dz) * GROUP_T_RCEN * RT_T_RCEN.inv() * RT_T_TCP
@@ -1666,20 +1666,20 @@ def taskV():
 # taskA()
 # taskB()
 # taskC()
-# taskD()
-# taskE()
-# taskF()
-# taskGH()
-# taskI()
+taskD()
+taskE()
+taskF()
+taskGH()
+taskI()
 # taskM() # out of alphabetical order
 # taskN() # out of alphabetical order
 # taskJ()
-taskK()
-taskLS('L')
-taskO()
-taskP() #scale working.
-taskQ()
-taskLS('S')
-taskTU()
-taskV()
-taskR()
+#taskK()
+# taskLS('L')
+# taskO()
+# taskP() #scale working.
+# taskQ()
+# taskLS('S')
+# taskTU()
+# taskV()
+# taskR()
