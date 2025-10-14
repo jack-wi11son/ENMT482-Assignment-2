@@ -669,7 +669,8 @@ def taskD():
     UR5.MoveJ([112.150000, -73.052784, -253.164891+360, -29.532325, 86.180000, -130.290000], True); wait(0.5)
     
     scale = define_scale("mazzer")
-    g = scale.tare()
+    scale.tare()
+    g = scale.read()
     g = 0
     
     UR5.MoveL(UR_T_MZL); wait(0.5)
@@ -1428,7 +1429,8 @@ def taskP():
 
     UR5.MoveJ(UR_T_SWITCH_ON, True); wait(1)
     scale = define_scale("rancilio")
-    g = scale.tare()
+    scale.tare()
+    g = scale.read()
     g = 0
     print(f"[INFO] Scale tared to {g:.1f} g")
     UR5.MoveL(UR_T_SWITCH_PUSH_ON, True); wait(1) #on
