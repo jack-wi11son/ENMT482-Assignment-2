@@ -118,7 +118,7 @@ def init_task():
     return RDK, UR5, tls
 
 #=========================== RoboDK bootstrap ================================
-RUNMODE = RUNMODE_RUN_ROBOT
+RUNMODE = RUNMODE_SIMULATE
 RDK = Robolink()
 RDK.setRunMode(RUNMODE)
 UR5 = RDK.Item("UR5", ITEM_TYPE_ROBOT)
@@ -133,7 +133,7 @@ def wait(t):
 
 # pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
 
-filename = r"D:"
+filename = r"E:"
 # import points
 pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
 
@@ -669,7 +669,7 @@ def taskD():
     UR5.MoveJ([112.150000, -73.052784, -253.164891+360, -29.532325, 86.180000, -130.290000], True); wait(0.5)
     
     scale = define_scale("mazzer")
-    g = scale.read()
+    g = scale.tare()
     g = 0
     
     UR5.MoveL(UR_T_MZL); wait(0.5)
@@ -1428,7 +1428,7 @@ def taskP():
 
     UR5.MoveJ(UR_T_SWITCH_ON, True); wait(1)
     scale = define_scale("rancilio")
-    g = scale.read()
+    g = scale.tare()
     g = 0
     print(f"[INFO] Scale tared to {g:.1f} g")
     UR5.MoveL(UR_T_SWITCH_PUSH_ON, True); wait(1) #on
@@ -1663,23 +1663,23 @@ def taskV():
 
 #------------------------------- Run -----------------------------------------
 
-# taskA()
-# taskB()
-# taskC()
+taskA()
+taskB()
+taskC()
 taskD()
 taskE()
 taskF()
 taskGH()
 taskI()
-# taskM() # out of alphabetical order
-# taskN() # out of alphabetical order
-# taskJ()
-#taskK()
-# taskLS('L')
-# taskO()
-# taskP() #scale working.
-# taskQ()
-# taskLS('S')
-# taskTU()
-# taskV()
-# taskR()
+taskM() # out of alphabetical order
+taskN() # out of alphabetical order
+taskJ()
+taskK()
+taskLS('L')
+taskO()
+taskP() #scale working.
+taskQ()
+taskLS('S')
+taskTU()
+taskV()
+taskR()
