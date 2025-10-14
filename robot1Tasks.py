@@ -118,9 +118,9 @@ def init_task():
     return RDK, UR5, tls
 
 #=========================== RoboDK bootstrap ================================
-RUNMODE = RUNMODE_SIMULATE
+RUNMODE = RUNMODE_RUN_ROBOT
 RDK = Robolink()
-RDK.setRunMode(RUNMODE_SIMULATE)
+RDK.setRunMode(RUNMODE)
 UR5 = RDK.Item("UR5", ITEM_TYPE_ROBOT)
 tls = tools.Tools(RDK)
 
