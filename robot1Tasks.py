@@ -1120,7 +1120,7 @@ def taskN():
 
     UR5.MoveJ([-28.739516, -110.615692, 140.783652, -30.167960, 1.397668, -220.000000], True); wait(1)
     UR5.MoveJ(UR_T_PAN, True); wait(1)
-    UR5.MoveL([12.327092, -85.421901, 120.961133, -35.539231, 42.464276, -220.000000], True); wait(1)
+    #UR5.MoveL([12.327092, -85.421901, 120.961133, -35.539231, 42.464276, -220.000000], True); wait(1)
     tls.cup_tool_open_ur5()
     if RUNMODE == RUNMODE_SIMULATE:
         RDK.Item("Hide_Cup_Tool_Cup", ITEM_TYPE_PROGRAM).RunCode()
