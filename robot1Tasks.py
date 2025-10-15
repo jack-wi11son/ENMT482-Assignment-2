@@ -118,7 +118,7 @@ def init_task():
     return RDK, UR5, tls
 
 #=========================== RoboDK bootstrap ================================
-RUNMODE = RUNMODE_RUN_ROBOT
+RUNMODE = RUNMODE_SIMULATE
 RDK = Robolink()
 RDK.setRunMode(RUNMODE)
 UR5 = RDK.Item("UR5", ITEM_TYPE_ROBOT)
@@ -131,12 +131,12 @@ def wait(t):
 
 #=========================== Data load =======================================
 
-# pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
+pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
 
 filename = r"E:"
 # filename = r"C:\Code\ENMT482"
 # import points
-pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
+#pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
 
 #=========================== Data classes ====================================
 
@@ -1508,10 +1508,10 @@ def taskP():
 
     
 
-    UR_T_SWITCH_ON = UR_T_RF * RS_T_SWITCH * SWITCH_T_MTT * TCP_T_MTT.inv()
-    UR_T_SWITCH_PUSH_ON = UR_T_RF * RS_T_SWITCH * Trans(-7, 0, 0) * SWITCH_T_MTT * TCP_T_MTT.inv()
-    UR_T_SWITCH_OFF = UR_T_RF * RS_T_SWITCH * Trans(0,0,-12) * SWITCH_T_MTT * TCP_T_MTT.inv()
-    UR_T_SWITCH_PUSH_OFF = UR_T_RF * RS_T_SWITCH * Trans(-7, 0, -12) * SWITCH_T_MTT * TCP_T_MTT.inv()
+    UR_T_SWITCH_ON = UR_T_RF * RS_T_SWITCH * Trans(4, 0, 2) * SWITCH_T_MTT * TCP_T_MTT.inv()
+    UR_T_SWITCH_PUSH_ON = UR_T_RF * RS_T_SWITCH * Trans(-7, 0, 2) * SWITCH_T_MTT * TCP_T_MTT.inv()
+    UR_T_SWITCH_OFF = UR_T_RF * RS_T_SWITCH * Trans(4,0,-14) * SWITCH_T_MTT * TCP_T_MTT.inv()
+    UR_T_SWITCH_PUSH_OFF = UR_T_RF * RS_T_SWITCH * Trans(-7, 0, -14) * SWITCH_T_MTT * TCP_T_MTT.inv()
 
     UR5.MoveJ(UR_T_SWITCH_ON, True); wait(1)
     scale = define_scale("rancilio")
@@ -1526,7 +1526,7 @@ def taskP():
         g = scale.read()
         if g == -9999.9:
             print("[ERROR] Scale/broker not providing data"); break
-        if g >= 32.0:
+        if g >= 31.9:
             UR5.MoveL(UR_T_SWITCH_PUSH_OFF, True)      # OFF
             print(f"[INFO] Scale reached {g:.1f} g — OFF pressed")
             break
@@ -1764,10 +1764,10 @@ def taskV():
 # taskJ()
 # taskK()
 # taskLS('L')
-taskO()
+# taskO()
 taskP() #scale working.
-taskQ()
-taskLS('S')
-taskTU()
-taskV()
-taskR()
+# taskQ()
+# taskLS('S')
+# taskTU()
+# taskV()
+# taskR()
