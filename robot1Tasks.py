@@ -1508,10 +1508,10 @@ def taskP():
 
     
 
-    UR_T_SWITCH_ON = UR_T_RF * RS_T_SWITCH * Trans(4, 0, 2) * SWITCH_T_MTT * TCP_T_MTT.inv()
-    UR_T_SWITCH_PUSH_ON = UR_T_RF * RS_T_SWITCH * Trans(-7, 0, 2) * SWITCH_T_MTT * TCP_T_MTT.inv()
-    UR_T_SWITCH_OFF = UR_T_RF * RS_T_SWITCH * Trans(4,0,-14) * SWITCH_T_MTT * TCP_T_MTT.inv()
-    UR_T_SWITCH_PUSH_OFF = UR_T_RF * RS_T_SWITCH * Trans(-7, 0, -14) * SWITCH_T_MTT * TCP_T_MTT.inv()
+    UR_T_SWITCH_ON = UR_T_RF * RS_T_SWITCH * Trans(4, 0, 5) * SWITCH_T_MTT * TCP_T_MTT.inv()
+    UR_T_SWITCH_PUSH_ON = UR_T_RF * RS_T_SWITCH * Trans(-7, 0, 5) * SWITCH_T_MTT * TCP_T_MTT.inv()
+    UR_T_SWITCH_OFF = UR_T_RF * RS_T_SWITCH * Trans(4,0,-12) * SWITCH_T_MTT * TCP_T_MTT.inv()
+    UR_T_SWITCH_PUSH_OFF = UR_T_RF * RS_T_SWITCH * Trans(-7, 0, -12) * SWITCH_T_MTT * TCP_T_MTT.inv()
 
     UR5.MoveJ(UR_T_SWITCH_ON, True); wait(1)
     scale = define_scale("rancilio")
