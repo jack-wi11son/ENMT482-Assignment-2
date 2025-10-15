@@ -126,7 +126,7 @@ tls = tools.Tools(RDK)
 
 #=========================== Wait =======================================
 def wait(t):
-    if RUNMODE == RUNMODE_RUN_ROBOT:
+    if RUNMODE == RUNMODE_SIMULATE:
         sleep(t)
 
 #=========================== Data load =======================================
@@ -1078,6 +1078,8 @@ def taskN():
     ])
 
     UR_T_PICK = UR_T_CD * CD_T_CR * CR_T_CTO * CT_T_CTO.inv() * TCP_T_CT.inv()
+    LIFT = UR_T_CD * CD_T_CR * CR_T_CTO * CT_T_CTO.inv() * Trans(20,0,0) * TCP_T_CT.inv()
+    BACK = UR_T_CD * CD_T_CR * CR_T_CTO * CT_T_CTO.inv() * Trans(20,0,-100) * TCP_T_CT.inv()
 
     UR5.MoveJ([18.200000, -104.070000, 105.060000, -63.570000, 79.840000, -207.980000], True); wait(1)
     UR5.MoveJ([18.226298, -110.846897, 151.663576, -40.816679, 108.226298, -220.000000], True); wait(1)
@@ -1089,6 +1091,10 @@ def taskN():
     if RUNMODE == RUNMODE_SIMULATE:
         RDK.Item("Hide_Cup_Dispenser_Cup", ITEM_TYPE_PROGRAM).RunCode()
         RDK.Item("Show_Cup_Tool_Cup", ITEM_TYPE_PROGRAM).RunCode()
+    wait(1)
+    UR5.MoveL(LIFT, True)
+    wait(1)
+    UR5.MoveL(BACK, True)
     wait(1)
     #UR5.MoveJ([10.686267, -85.670635, 126.223001, -40.552366, 100.686267, -220.000000], True); wait(1)
     #UR5.MoveJ([18.226298, -110.846897, 151.663576, -40.816679, 108.226298, -220.000000], True); wait(1)
@@ -1119,7 +1125,8 @@ def taskN():
     UR_T_PAN_LEAVE = UR_T_RS * RS_T_PAN * PAN_T_CTS_LEAVE * CT_T_CTS.inv() * TCP_T_CT.inv()
 
     UR5.MoveJ([-28.739516, -110.615692, 140.783652, -30.167960, 1.397668, -220.000000], True); wait(1)
-    UR5.MoveJ(UR_T_PAN, True); wait(1)
+    UR5.MoveJ([1.550232, -95.816649, 128.459643, -32.738732, 31.715523, -220.044007], True); wait(1)
+    UR5.MoveL(UR_T_PAN, True); wait(1)
     #UR5.MoveL([12.327092, -85.421901, 120.961133, -35.539231, 42.464276, -220.000000], True); wait(1)
     tls.cup_tool_open_ur5()
     if RUNMODE == RUNMODE_SIMULATE:
@@ -1759,11 +1766,11 @@ def taskV():
 # taskF()
 # taskGH()
 # taskI()
-taskM() # out of alphabetical order
-taskN() # out of alphabetical order
-# taskJ()
-# taskK()
-# taskLS('L')
+# taskM() # out of alphabetical order
+# taskN() # out of alphabetical order
+taskJ()
+taskK()
+taskLS('L')
 # taskO()
 # taskP() #scale working.
 # taskQ()
