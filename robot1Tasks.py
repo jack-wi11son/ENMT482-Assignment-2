@@ -131,12 +131,12 @@ def wait(t):
 
 #=========================== Data load =======================================
 
-pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
+# pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
 
-filename = r"E:"
-# filename = r"C:\Code\ENMT482"
+# filename = r"E:"
+filename = r"C:\Code\ENMT482"
 # import points
-#pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
+pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
 
 #=========================== Data classes ====================================
 
@@ -672,13 +672,12 @@ def taskD():
     scale = define_scale("mazzer")
     scale.tare()
     g = scale.read()
-    g = 0
     
     UR5.MoveL(UR_T_MZL); wait(0.5)
 
-    pushDistanceZ = -100  # distance to push Mazzer lever in mm
-    smallPushZ = pushDistanceZ - 10     # small distance to push Mazzer lever in mm
-    maxY = -10      # max Y offset when pushing Mazzer lever
+    pushDistanceZ = -105  # distance to push Mazzer lever in mm
+    maxY = -8      # max Y offset when pushing Mazzer lever
+    pushed = False
 
     # # 85 corresponds to linear distance from 60 degree pull
 
@@ -686,56 +685,59 @@ def taskD():
     UR_T_Half_Push = translate_in_target_frame(UR_T_MZL, UR_T_MZL* TCP_T_MT.inv(), dx=0, dy=maxY, dz=pushDistanceZ/2)
     UR_T_3Quater_Push =translate_in_target_frame(UR_T_MZL, UR_T_MZL* TCP_T_MT.inv(), dx=0, dy=0, dz=pushDistanceZ*3/4)
     UR_T_Push = translate_in_target_frame(UR_T_MZL, UR_T_MZL* TCP_T_MT.inv(), dx=0, dy=10, dz=pushDistanceZ)
-    UR_T_Lil_Push = translate_in_target_frame(UR_T_MZL, UR_T_MZL* TCP_T_MT.inv(), dx=0, dy=10, dz=smallPushZ)
-        
-    UR5.MoveL(UR_T_Quater_Push, True); wait(0.5) 
-    UR5.MoveL(UR_T_Half_Push, True); wait(0.5)
-    UR5.MoveL(UR_T_3Quater_Push, True); wait(0.5)
-    UR5.MoveL(UR_T_Push, True); wait(0.5)    #on
-    
-    UR5.MoveL(UR_T_3Quater_Push, True); wait(0.5)
-    UR5.MoveL(UR_T_Half_Push, True); wait(0.5)   
-    UR5.MoveL(UR_T_Quater_Push, True); wait(0.5)   
-    UR5.MoveL(UR_T_MZL); wait(0.5); wait(0.5)        # OFF
-    
-    UR5.MoveL(UR_T_Quater_Push, True); wait(0.5)  
-    UR5.MoveL(UR_T_Half_Push, True); wait
-    UR5.MoveL(UR_T_3Quater_Push, True); wait    
-    UR5.MoveL(UR_T_Push, True); wait(0.5)        #on 
-    
-    UR5.MoveL(UR_T_3Quater_Push, True); wait(0.5)
-    UR5.MoveL(UR_T_Half_Push, True); wait(0.5)   
-    UR5.MoveL(UR_T_Quater_Push, True); wait(0.5)   
-    UR5.MoveL(UR_T_MZL); wait(0.5); wait(0.5)        # OFF
-
+   
     
     print(f"[INFO] Scale tared to {g:.1f} g")
     while True:
         g = scale.read()
-        if g >= 19.5:
+        if g >= 19.9 and pushed == True:
             UR5.MoveL(UR_T_3Quater_Push, True); wait(0.5)
             UR5.MoveL(UR_T_Half_Push, True); wait(0.5)
             UR5.MoveL(UR_T_Quater_Push, True); wait(0.5)   
             UR5.MoveL(UR_T_MZL); wait(0.5)
             print(f"[INFO] Scale reached {g:.1f} g — Depressed")
             break
-        elif g >= 15.0:
+        elif g >= 19.9 and pushed == False:
+            break
+        elif g >= 10.0:
             UR5.MoveL(UR_T_Quater_Push, True); wait(0.5)  
+            g = scale.read()
+            print(f"[INFO] Scale reading {g:.1f} g")
+            if g >= 19.9:
+                UR5.MoveL(UR_T_MZL); wait(0.5) 
+                break
             UR5.MoveL(UR_T_Half_Push, True); wait(0.5)
-            UR5.MoveL(UR_T_3Quater_Push, True); wait(0.5)     
-            UR5.MoveL(UR_T_Lil_Push, True); wait(0.5)  #on
+            g = scale.read()
+            print(f"[INFO] Scale reading {g:.1f} g")
+            if g >= 19.9:
+                UR5.MoveL(UR_T_Quater_Push, True); wait(0.5)   
+                UR5.MoveL(UR_T_MZL); wait(0.5)
+                break
+            UR5.MoveL(UR_T_3Quater_Push, True); wait(0.5)  
+            g = scale.read()  
+            print(f"[INFO] Scale reading {g:.1f} g")
+            if g >= 19.9:
+                UR5.MoveL(UR_T_Half_Push, True); wait(0.5)
+                UR5.MoveL(UR_T_Quater_Push, True); wait(0.5)   
+                UR5.MoveL(UR_T_MZL); wait(0.5)
+                break
+            UR5.MoveL(UR_T_Push, True); wait(0.5)  #on
+            pushed = True
         else:
             UR5.MoveL(UR_T_Quater_Push, True); wait(0.5)  
             UR5.MoveL(UR_T_Half_Push, True); wait(0.5)      # OFF
             UR5.MoveL(UR_T_3Quater_Push, True); wait(0.5)     
             UR5.MoveL(UR_T_Push, True); wait(0.5)  #on
+            pushed = True
         if g == -9999.9:
             print("[ERROR] Scale/broker not providing data"); break
+        time.sleep(0.002)
         UR5.MoveL(UR_T_3Quater_Push, True); wait(0.5)
         UR5.MoveL(UR_T_Half_Push, True); wait(0.5)
         UR5.MoveL(UR_T_Quater_Push, True); wait(0.5)   
         UR5.MoveL(UR_T_MZL); wait(0.5); wait(0.5)
-        time.sleep(0.002)
+        pushed = False
+        
         print(f"[INFO] Scale reading {g:.1f} g")
         
     UR5.MoveJ([115.589819, -71.362810, 105.289022, -29.684262, 86.625606, -130.250138], True); wait(0.5)
@@ -1761,16 +1763,16 @@ def taskV():
 # taskA()
 # taskB()
 # taskC()
-# taskD()
+taskD()
 # taskE()
 # taskF()
 # taskGH()
 # taskI()
 # taskM() # out of alphabetical order
 # taskN() # out of alphabetical order
-taskJ()
-taskK()
-taskLS('L')
+# taskJ()
+# taskK()
+# taskLS('L')
 # taskO()
 # taskP() #scale working.
 # taskQ()
