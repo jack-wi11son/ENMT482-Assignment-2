@@ -398,7 +398,7 @@ def taskA():
                     [0 , 0, 0, 1              ]  
     ])
 
-    print(MS_T_BBS)
+    #print(MS_T_BBS)
 
     #rotate tool refrence frame to Mazzer scale referance frame
 
@@ -793,53 +793,41 @@ def taskF():
     UR5.MoveJ([143.438242, -76.834508, 133.042685, -56.312220, 113.333840, -220.257023], True) 
     wait(1)
 
-    # Mazzer Scale to Ball bearing on scale
     MS_T_BBS = Mat([
                     [1 , 0, 0, ms_BB_local.x  ],
                     [0 , 1, 0, ms_BB_local.y  ],
                     [0 , 0, 1, ms_BB_local.z  ],
-                    [0 , 0, 0, 1              ]   
+                    [0 , 0, 0, 1              ]  
     ])
 
-    # Ball bearing on scale to Ball bearing on rancilio tool (align to Tool frame)
+    #print(MS_T_BBS)
+
+    #rotate tool refrence frame to Mazzer scale referance frame
+
     BBS_T_BBT = Mat([
-                    [ 0,  0,  1,  0],
-                    [ 0, -1,  0,  0],
-                    [ 1,  0,  0,  0],
-                    [ 0,  0,  0,  1]   
+                    [0, 0 , 1, 0],
+                    [0, -1, 0, 0],
+                    [1, 0 , 0, 0],
+                    [0, 0 , 0, 1]  
     ])
 
-    # Ball bearing on tool to rancilio tool
-    RT_T_BBT = Mat([
-                    [ 1,  0,  0,  RT_Ball_Bearing.x],
-                    [ 0,  1,  0,  RT_Ball_Bearing.y],
-                    [ 0,  0,  1,  RT_Ball_Bearing.z],
-                    [ 0,  0,  0,  1]   
-    ])
-
-    RT_T_TC = Mat([
-                    [ 1,  0,  0,  -4.5],
-                    [ 0,  1,  0,  0],
-                    [ 0,  0,  1,  -2.5],
+    #offsets tool to correct position
+    RT_T_RT = Mat([
+                    [ 1,  0,  0,  -4],
+                    [ 0,  1,  0,  -5],
+                    [ 0,  0,  1,  -3],
                     [ 0,  0,  0,  1 ]  
     ])
 
-    # accounts for tool 50 degree offset
-    theta = np.deg2rad(50)
-    TC_T_TCP = Mat([
-                    [np.cos(theta), -np.sin(theta), 0, 0],
-                    [np.sin(theta),  np.cos(theta), 0, 0],
-                    [0, 0, 1, 0],
-                    [0, 0, 0, 1]
-    ])
+    UR_T_TCP = Trans(-1.36, -1.4, 0.4) * UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * TCP_T_RT.inv()
 
     # Approach inline FIRST but back 30mm
-    APPROACH = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_TC * Trans(0,0,-30) * TC_T_TCP
+    #APPROACH = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_TC * Trans(0,0,-30) * TC_T_TCP
+    APPROACH = Trans(-1.36, -1.4, 0.4) * UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * Trans(0,0,-30) * TCP_T_RT.inv()
     UR5.MoveL(APPROACH, True)
     wait(1)
 
     # Insert
-    UR_T_TCP = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_TC * Trans(0,0,-0.5) * TC_T_TCP
     UR5.MoveL(UR_T_TCP, True)
     tls.student_tool_attach()
     sleep(1) # wait for tool attach DO NOT CHANGE TO WAIT!!!!!!!!!!!
@@ -848,10 +836,12 @@ def taskF():
         RDK.Item("Rancilio_Tool_(UR5)", ITEM_TYPE_TOOL).setVisible(True, False)
 
     # Lift up
-    LIFT = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_TC * Trans(20,0,-0.5) * TC_T_TCP
+    #LIFT = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_TC * Trans(20,0,-0.5) * TC_T_TCP
+    LIFT = Trans(-1.36, -1.4, 0.4) * UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * Trans(20,0,-0.5) * TCP_T_RT.inv()
     UR5.MoveL(LIFT, True)
     wait(1)
-    RECEDE = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_TC * Trans(20,0,-50) * TC_T_TCP
+    #RECEDE = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_TC * Trans(20,0,-50) * TC_T_TCP
+    RECEDE = Trans(-1.36, -1.4, 0.4) * UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * Trans(20,0,-50) * TCP_T_RT.inv()
     UR5.MoveL(RECEDE, True)
     wait(1)
 
@@ -1758,12 +1748,12 @@ def taskV():
 
 #------------------------------- Run -----------------------------------------
 
-# taskA()
+taskA()
 # taskB()
 # taskC()
 # taskD()
 # taskE()
-# taskF()
+taskF()
 # taskGH()
 # taskI()
 # taskM() # out of alphabetical order
