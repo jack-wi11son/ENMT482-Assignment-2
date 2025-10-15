@@ -131,12 +131,12 @@ def wait(t):
 
 #=========================== Data load =======================================
 
-# pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
+pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
 
-# filename = r"E:"
-filename = r"C:\Code\ENMT482"
+filename = r"E:"
+# filename = r"C:\Code\ENMT482"
 # import points
-pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
+# pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
 
 #=========================== Data classes ====================================
 
