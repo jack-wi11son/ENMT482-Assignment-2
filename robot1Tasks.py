@@ -417,7 +417,9 @@ def taskA():
                     [ 0,  0,  0,  1 ]  
     ])
 
-    UR_T_TCP = Trans(-1.36, -1.4, 0.4) * UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * TCP_T_RT.inv()
+    offset = Trans(-1.36, -1.4, 0.4)
+
+    UR_T_TCP = offset * UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * TCP_T_RT.inv()
 
     UR5.MoveJ([93.92, -100.97, 123.30, -62.33, -19.99, -220], True);wait(0.5)
 
@@ -425,9 +427,15 @@ def taskA():
 
     UR5.MoveJ([151.658162, -85.922235, 139.339312, -53.417077, 121.671527, -220.], True); wait(0.5)
     
-    UR5.MoveJ([140.987672, -76.359466, 127.178985, -50.819519, 111.001037, -220], True); wait(0.5)
+    UR5.MoveJ([143.878483, -78.907492, 130.717917, -51.783167, 113.927419, -220.009369], True); wait(0.5)
+
+    LIFT = offset * UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * Trans(20,0,-0.5) * TCP_T_RT.inv()
+    UR5.MoveL(LIFT, True)
+    wait(1)
 
     UR5.MoveL(UR_T_TCP, True); wait(0.5)
+
+
     
     MS_slide_back = translate_in_target_frame(UR_T_TCP, UR_T_MS, dx=-45, dy=0, dz=0)
     
@@ -438,7 +446,10 @@ def taskA():
     sleep(1) # wait for tool attach DO NOT CHANGE TO WAIT!!!!!!!!!!!
     
 
-    UR5.MoveL(MS_slide_back, True); wait(0.5)
+    #UR5.MoveL(MS_slide_back, True); wait(0.5)
+    APPROACH = offset * UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * Trans(0,0,-30) * TCP_T_RT.inv()
+    UR5.MoveL(APPROACH, True)
+    wait(1)
     
     MS_retreat = translate_in_target_frame(MS_slide_back, UR_T_MS, dx=0, dy=-40, dz=50)
     
@@ -819,11 +830,13 @@ def taskF():
                     [ 0,  0,  0,  1 ]  
     ])
 
-    UR_T_TCP = Trans(-1.36, -1.4, 0.4) * UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * TCP_T_RT.inv()
+    offset = Trans(-1.36, -1.4, 0.4)
+
+    UR_T_TCP = offset * UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * TCP_T_RT.inv()
 
     # Approach inline FIRST but back 30mm
     #APPROACH = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_TC * Trans(0,0,-30) * TC_T_TCP
-    APPROACH = Trans(-1.36, -1.4, 0.4) * UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * Trans(0,0,-30) * TCP_T_RT.inv()
+    APPROACH = offset * UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * Trans(0,0,-30) * TCP_T_RT.inv()
     UR5.MoveL(APPROACH, True)
     wait(1)
 
@@ -837,11 +850,11 @@ def taskF():
 
     # Lift up
     #LIFT = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_TC * Trans(20,0,-0.5) * TC_T_TCP
-    LIFT = Trans(-1.36, -1.4, 0.4) * UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * Trans(20,0,-0.5) * TCP_T_RT.inv()
+    LIFT = offset * UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * Trans(20,0,-0.5) * TCP_T_RT.inv()
     UR5.MoveL(LIFT, True)
     wait(1)
     #RECEDE = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_TC * Trans(20,0,-50) * TC_T_TCP
-    RECEDE = Trans(-1.36, -1.4, 0.4) * UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * Trans(20,0,-50) * TCP_T_RT.inv()
+    RECEDE = offset * UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_RT * Trans(20,0,-50) * TCP_T_RT.inv()
     UR5.MoveL(RECEDE, True)
     wait(1)
 
