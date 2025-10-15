@@ -839,7 +839,7 @@ def taskF():
     wait(1)
 
     # Insert
-    UR_T_TCP = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_TC * TC_T_TCP
+    UR_T_TCP = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_TC * Trans(0,0,-0.5) * TC_T_TCP
     UR5.MoveL(UR_T_TCP, True)
     tls.student_tool_attach()
     sleep(1) # wait for tool attach DO NOT CHANGE TO WAIT!!!!!!!!!!!
@@ -848,7 +848,7 @@ def taskF():
         RDK.Item("Rancilio_Tool_(UR5)", ITEM_TYPE_TOOL).setVisible(True, False)
 
     # Lift up
-    LIFT = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_TC * Trans(20,0,0) * TC_T_TCP
+    LIFT = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_TC * Trans(20,0,-0.5) * TC_T_TCP
     UR5.MoveL(LIFT, True)
     wait(1)
     RECEDE = UR_T_MS * MS_T_BBS * BBS_T_BBT * RT_T_BBT.inv() * RT_T_TC * Trans(20,0,-50) * TC_T_TCP
@@ -1050,10 +1050,10 @@ def taskM():
 def taskN():
 
     # RDK.Item("Reset_Simulation_L", ITEM_TYPE_PROGRAM).RunCode()
-    tls.cup_tool_attach_l_ati()
-    wait(1)
+    # tls.cup_tool_attach_l_ati()
+    # wait(1)
 
-    UR5.MoveJ([18.21, -104.08, 61.66, -63.57, -90.0, -207.99], True); wait(1)
+    # UR5.MoveJ([18.21, -104.08, 61.66, -63.57, -90.0, -207.99], True); wait(1)
 
     CD_T_CR = Mat([
         [1, 0, 0, cupDispCupRim_local.x],
@@ -1079,18 +1079,18 @@ def taskN():
 
     UR_T_PICK = UR_T_CD * CD_T_CR * CR_T_CTO * CT_T_CTO.inv() * TCP_T_CT.inv()
 
-    UR5.MoveJ([18.200000, -104.070000, 105.060000, -63.570000, 79.840000, -207.980000], True); wait(1)
-    UR5.MoveJ([18.226298, -110.846897, 151.663576, -40.816679, 108.226298, -220.000000], True); wait(1)
-    tls.cup_tool_open_ur5()
-    wait(1)
-    UR5.MoveL(UR_T_PICK, True)
-    wait(1)
-    tls.cup_tool_shut_ur5()
-    if RUNMODE == RUNMODE_SIMULATE:
-        RDK.Item("Hide_Cup_Dispenser_Cup", ITEM_TYPE_PROGRAM).RunCode()
-        RDK.Item("Show_Cup_Tool_Cup", ITEM_TYPE_PROGRAM).RunCode()
-    wait(1)
-    UR5.MoveJ([10.686267, -85.670635, 126.223001, -40.552366, 100.686267, -220.000000], True); wait(1)
+    # UR5.MoveJ([18.200000, -104.070000, 105.060000, -63.570000, 79.840000, -207.980000], True); wait(1)
+    # UR5.MoveJ([18.226298, -110.846897, 151.663576, -40.816679, 108.226298, -220.000000], True); wait(1)
+    # tls.cup_tool_open_ur5()
+    # wait(1)
+    # UR5.MoveL(UR_T_PICK, True)
+    # wait(1)
+    # tls.cup_tool_shut_ur5()
+    # if RUNMODE == RUNMODE_SIMULATE:
+        # RDK.Item("Hide_Cup_Dispenser_Cup", ITEM_TYPE_PROGRAM).RunCode()
+        # RDK.Item("Show_Cup_Tool_Cup", ITEM_TYPE_PROGRAM).RunCode()
+    # wait(1)
+    # UR5.MoveJ([10.686267, -85.670635, 126.223001, -40.552366, 100.686267, -220.000000], True); wait(1)
     UR5.MoveJ([18.226298, -110.846897, 151.663576, -40.816679, 108.226298, -220.000000], True); wait(1)
 
     RS_T_PAN = Mat([
@@ -1751,19 +1751,19 @@ def taskV():
 
 #------------------------------- Run -----------------------------------------
 
-taskA()
-taskB()
-taskC()
-taskD()
-taskE()
-taskF()
-taskGH()
-taskI()
-taskM() # out of alphabetical order
-taskN() # out of alphabetical order
-taskJ()
-taskK()
-taskLS('L')
+# taskA()
+# taskB()
+# taskC()
+# taskD()
+# taskE()
+# taskF()
+# taskGH()
+# taskI()
+# taskM() # out of alphabetical order
+# taskN() # out of alphabetical order
+# taskJ()
+# taskK()
+# taskLS('L')
 taskO()
 taskP() #scale working.
 taskQ()
