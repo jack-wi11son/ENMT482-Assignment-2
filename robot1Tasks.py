@@ -1056,10 +1056,10 @@ def taskM():
 def taskN():
 
     # RDK.Item("Reset_Simulation_L", ITEM_TYPE_PROGRAM).RunCode()
-    # tls.cup_tool_attach_l_ati()
-    # wait(1)
+    tls.cup_tool_attach_l_ati()
+    wait(1)
 
-    # UR5.MoveJ([18.21, -104.08, 61.66, -63.57, -90.0, -207.99], True); wait(1)
+    UR5.MoveJ([18.21, -104.08, 61.66, -63.57, -90.0, -207.99], True); wait(1)
 
     CD_T_CR = Mat([
         [1, 0, 0, cupDispCupRim_local.x],
