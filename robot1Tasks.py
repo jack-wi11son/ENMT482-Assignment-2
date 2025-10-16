@@ -118,7 +118,7 @@ def init_task():
     return RDK, UR5, tls
 
 #=========================== RoboDK bootstrap ================================
-RUNMODE = RUNMODE_SIMULATE
+RUNMODE = RUNMODE_RUN_ROBOT
 RDK = Robolink()
 RDK.setRunMode(RUNMODE)
 UR5 = RDK.Item("UR5", ITEM_TYPE_ROBOT)
@@ -133,7 +133,7 @@ def wait(t):
 
 pointsList = pd.read_excel(r"points.xlsx", sheet_name="robot_1")
 
-filename = r"E:"
+filename = r"D:"
 # filename = r"C:\Code\ENMT482"
 # import points
 # pointsList = pd.read_excel(fr"{filename}\enmt482_assignment_2\points.xlsx", sheet_name="robot_1")
@@ -844,6 +844,7 @@ def taskF():
 
     # Insert
     UR5.MoveL(UR_T_TCP, True)
+    sleep(1)
     tls.student_tool_attach()
     sleep(1) # wait for tool attach DO NOT CHANGE TO WAIT!!!!!!!!!!!
     if RUNMODE == RUNMODE_SIMULATE:
@@ -1282,7 +1283,7 @@ def taskLS(task):
                     [ 0,  0,  0,  1]   
     ])
 
-    ANGLE_ADJUST = 0 #degree
+    ANGLE_ADJUST = -1 #degree
     ANGLE_ADJUST = np.deg2rad(ANGLE_ADJUST)
     Basket_Flat_Angle = RT_Basket_rad + ANGLE_ADJUST
 
@@ -1306,7 +1307,7 @@ def taskLS(task):
     # ADJUST IN COFFEE MACHINE FRAME, z is up, x is towards robot, y is to the right
     dx = -1 # -3 = 3mm toward coffee machine
     dy = -2.4 # -2 = 2mm to the left
-    dz = 0
+    dz = 1
     START_ANGLE = -44
     ROTATE_ANGLE = 30
     END_ANGLE = -45 + ROTATE_ANGLE # -15 degrees is the end angle  
@@ -1458,6 +1459,7 @@ def taskO():
     UR5.MoveJ([101.580000, -104.640000, 125.010000, -63.380000, -90.000000, -206.430000], True); wait(1)
     UR5.MoveJ([83.590000, -100.640000, 122.020000, -63.380000, -90.000000, -206.430000], True); wait(1)
     UR5.MoveJ([59.240000, -91.720000, 146.130000, -181.310000, -127.450000, -111.450000], True); wait(1)
+    UR5.MoveJ([53.980720, -66.259331, 132.197818, -195.769912, -124.170633, -116.515229], True); wait(1)
 
     rs_frame_world   = point(*pointsList.loc[12-1,  ['X','Y','Z']])   # world
     rs_level_right_local = point(*pointsList.loc[42-1, ['X','Y','Z']])   # local
@@ -1587,6 +1589,7 @@ def taskQ():
     UR5.MoveL(UR_T_UNLOCK, True); wait(1)
     UR5.MoveL(UR_T_DOWN, True); wait(1)
 
+    UR5.MoveJ([53.980720, -66.259331, 132.197818, -195.769912, -124.170633, -116.515229], True); wait(1)
     UR5.MoveJ([56.645269, -72.135768, 135.836747, -186.159332, -137.398484, -88.343337], True); wait(1)
     UR5.MoveJ([73.640000, -72.130000, 146.830000, -238.150000, -137.390000, -88.340000], True); wait(1)
     UR5.MoveJ([102.590000, -103.920000, 126.690000, -109.770000, -96.950000, -40.430000], True); wait(1)
@@ -1764,22 +1767,22 @@ def taskV():
 #------------------------------- Run -----------------------------------------
 
 taskA()
-# taskB()
-# taskC()
+taskB()
+taskC()
 taskD()
-# taskE()
+taskE()
 taskF()
-# taskGH()
-# taskI()
-# taskM() # out of alphabetical order
-# taskN() # out of alphabetical order
-# taskJ()
-# taskK()
-# taskLS('L')
-# taskO()
-# taskP() #scale working.
-# taskQ()
-# taskLS('S')
-# taskTU()
-# taskV()
-# taskR()
+taskGH()
+taskI()
+taskM() # out of alphabetical order
+taskN() # out of alphabetical order
+taskJ()
+taskK()
+taskLS('L')
+taskO()
+taskP() #scale working.
+taskQ()
+taskLS('S')
+taskTU()
+taskV()
+taskR()
